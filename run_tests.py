@@ -287,9 +287,13 @@ def _run():
             continue
 
         # ── step 2: buildingCatcher ───────────────────────────
+        # blockProperties is read from the ORIGINAL worldExtract output, not a
+        # "_trees" variant: treeRemover preserves prop IDs verbatim, it only
+        # replaces block TYPE ids for its own markers.
         bc_inputs = [
             meta["trees_world_file"],
             meta["trees_blockids_file"],
+            meta["blockprops_file"],
             meta["dimension"],
         ]
         print("  buildingCatcher.exe ...")

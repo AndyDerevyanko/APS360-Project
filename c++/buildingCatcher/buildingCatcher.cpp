@@ -191,20 +191,130 @@ static bool mountedByName(const std::string &name)
            name == "chain" || name == "scaffolding";
 }
 
+// Parse a blockProperties value string "key1=val1,key2=val2,..." (or "None")
+// into a lookup map. Mirrors treeRemover's axis parsing but keeps every key,
+// since attachment direction depends on different keys per block category
+// (facing, face, attachment, hanging).
+static std::unordered_map<std::string, std::string> parsePropString(const std::string &s)
+{
+    std::unordered_map<std::string, std::string> m;
+    if (s == "None") return m;
+    size_t i = 0;
+    while (i < s.size())
+    {
+        size_t eq = s.find('=', i);
+        if (eq == std::string::npos) break;
+        size_t comma = s.find(',', eq);
+        std::string key = s.substr(i, eq - i);
+        std::string val = s.substr(eq + 1, (comma == std::string::npos ? s.size() : comma) - (eq + 1));
+        m[key] = val;
+        if (comma == std::string::npos) break;
+        i = comma + 1;
+    }
+    return m;
+}
+
+static bool facingToVec(const std::string &facing, int &dx, int &dy, int &dz)
+{
+    dx = dy = dz = 0;
+    if (facing == "north") { dz = -1; return true; } // Minecraft: north = -z
+    if (facing == "south") { dz = 1; return true; }
+    if (facing == "east")  { dx = 1; return true; }
+    if (facing == "west")  { dx = -1; return true; }
+    if (facing == "up")    { dy = 1; return true; }
+    if (facing == "down")  { dy = -1; return true; }
+    return false;
+}
+
+// The offset from a mounted block to the block it is physically attached to
+// / supported by, read from its actual block state instead of assumed. Default
+// is straight down (torches on the ground, carpet, pressure plates, rails,
+// doors, beds, candles, repeaters/comparators — "facing" on the last two is
+// signal-flow direction, not attachment). Categories with a real wall-mount
+// state read it precisely:
+//  - ladder, and torch/sign/banner where "facing" is present (the wall variant
+//    — the standing variant has no facing and falls through to below): the
+//    surface is OPPOSITE the direction the block points, i.e. position minus
+//    the facing vector.
+//  - lever/button: "face" is floor/wall/ceiling; wall additionally reads
+//    "facing" the same way.
+//  - bell: "attachment" is floor/ceiling/single_wall/double_wall; the wall
+//    cases read "facing" the same way.
+//  - lantern/soul_lantern: "hanging" true means attached above (chained to a
+//    ceiling block), otherwise below.
+static Key attachOffset(const std::string &name, const std::unordered_map<std::string, std::string> &props)
+{
+    auto wallVec = [&](int &dx, int &dy, int &dz) -> bool {
+        auto it = props.find("facing");
+        return it != props.end() && facingToVec(it->second, dx, dy, dz);
+    };
+
+    if (name == "ladder" || endsWith(name, "_sign") || endsWith(name, "_banner") ||
+        endsWith(name, "_torch") || name == "torch")
+    {
+        int dx, dy, dz;
+        if (wallVec(dx, dy, dz))
+            return Key{-dx, -dy, -dz};
+        return Key{0, -1, 0};
+    }
+
+    if (name == "lever" || endsWith(name, "_button"))
+    {
+        auto it = props.find("face");
+        if (it != props.end())
+        {
+            if (it->second == "ceiling") return Key{0, 1, 0};
+            if (it->second == "wall")
+            {
+                int dx, dy, dz;
+                if (wallVec(dx, dy, dz)) return Key{-dx, -dy, -dz};
+            }
+        }
+        return Key{0, -1, 0};
+    }
+
+    if (name == "bell")
+    {
+        auto it = props.find("attachment");
+        if (it != props.end())
+        {
+            if (it->second == "ceiling") return Key{0, 1, 0};
+            if (it->second == "single_wall" || it->second == "double_wall")
+            {
+                int dx, dy, dz;
+                if (wallVec(dx, dy, dz)) return Key{-dx, -dy, -dz};
+            }
+        }
+        return Key{0, -1, 0};
+    }
+
+    if (name == "lantern" || name == "soul_lantern")
+    {
+        auto it = props.find("hanging");
+        if (it != props.end() && it->second == "true") return Key{0, 1, 0};
+        return Key{0, -1, 0};
+    }
+
+    return Key{0, -1, 0};
+}
+
 int main()
 {
-    std::string worldName, worldBlockIDs, dimension;
+    std::string worldName, worldBlockIDs, worldBlockProperties, dimension;
 
     std::cout << "Please enter world file name + extension (ex. myworld_trees.world): ";
     std::cin >> worldName;
     std::cout << "Please enter world block ID list + extension (ex. myworld_trees.blockIds): ";
     std::cin >> worldBlockIDs;
+    std::cout << "Please enter world block Properties list + extension (ex. myworld.blockProperties): ";
+    std::cin >> worldBlockProperties;
     std::cout << "Please enter dimension (overworld/nether/end): ";
     std::cin >> dimension;
 
     gzFile gz = gzopen(worldName.c_str(), "rb");
     std::ifstream blockIDs(worldBlockIDs);
-    if (!gz || blockIDs.fail())
+    std::ifstream blockProperties(worldBlockProperties);
+    if (!gz || blockIDs.fail() || blockProperties.fail())
     {
         std::cerr << "Failed to open one or more files.\n";
         if (gz) gzclose(gz);
@@ -223,6 +333,7 @@ int main()
     std::unordered_set<int> naturalIDs;
     std::unordered_set<int> discardableIDs; // sandstone/terracotta terrain forms
     std::unordered_set<int> mountedIDs;     // torch/rail/sign/... for the cast-out pass
+    std::unordered_map<int, std::string> idToName; // for mounted-block attachment lookup
     int maxBlockID = 0;
     {
         std::string line;
@@ -242,7 +353,28 @@ int main()
             if (discardableByName(blockName))
                 discardableIDs.insert(numericID);
             if (mountedByName(blockName))
+            {
                 mountedIDs.insert(numericID);
+                idToName[numericID] = blockName;
+            }
+        }
+    }
+
+    // ── block properties → propID's raw "key=val,..." string ──────────────────
+    // Same format/parsing convention as treeRemover's propAxis (blockProperties
+    // format: "{propID}={key=val,...}"), kept as raw strings here since
+    // attachOffset needs different keys per mounted-block category.
+    std::unordered_map<int, std::string> propStrings;
+    {
+        std::string line;
+        while (std::getline(blockProperties, line))
+        {
+            size_t pos = line.find('=');
+            if (pos == std::string::npos) continue;
+            int propID = 0;
+            for (size_t k = 0; k < pos; k++)
+                propID = propID * 10 + (line[k] - '0');
+            propStrings[propID] = line.substr(pos + 1);
         }
     }
 
@@ -284,14 +416,17 @@ int main()
     std::vector<char> isNat;     // natural flag per block
     std::vector<int> btype;      // block type id per block (for the discard pass)
     std::vector<int> comp;       // building component per block (-1 = none yet)
+    std::vector<Key> attachTo;   // mounted blocks: offset to their support block
     std::unordered_map<Key, int, KeyHash> idx; // coordinate → block index
 
     int minY = INT_MAX, maxY = INT_MIN;
     {
         std::vector<uint8_t> buf(BLOCK_SIZE);
+        static const std::unordered_map<std::string, std::string> noProps;
         while (gzread(gz, buf.data(), BLOCK_SIZE) == BLOCK_SIZE)
         {
             int type = (int)readLE(buf.data() + typeOff, ID_PROP_BYTES);
+            int propID = (int)readLE(buf.data() + typeOff + ID_PROP_BYTES, ID_PROP_BYTES);
             int off = coordsOff;
             int x = decodeCoord(readLE(buf.data() + off, X_BYTES), X_BYTES); off += X_BYTES;
             int y = decodeCoord(readLE(buf.data() + off, Y_BYTES), Y_BYTES); off += Y_BYTES;
@@ -301,6 +436,14 @@ int main()
             int index = (int)pos.size();
             pos.push_back(k);
             isNat.push_back(naturalIDs.count(type) ? 1 : 0);
+            if (mountedIDs.count(type))
+            {
+                auto pit = propStrings.find(propID);
+                attachTo.push_back(attachOffset(idToName[type],
+                    pit != propStrings.end() ? parsePropString(pit->second) : noProps));
+            }
+            else
+                attachTo.push_back(Key{0, -1, 0}); // unused for non-mounted blocks
             btype.push_back(type);
             comp.push_back(-1);
             idx[k] = index;
@@ -654,7 +797,15 @@ int main()
                         auto it = idx.find(Key{x + d[0], lv.first + d[1], z + d[2]});
                         if (it == idx.end()) continue;
                         int nb = it->second;
-                        if (stamp[nb] == compId && !isNat[nb] && mountedIDs.count(btype[nb])) { bound = true; break; }
+                        if (stamp[nb] != compId || isNat[nb] || !mountedIDs.count(btype[nb])) continue;
+                        // only counts if THIS mounted block's actual attachment
+                        // (read from its facing/face/attachment state) points back
+                        // at this natural cell — not just any adjacent mounted block
+                        if (attachTo[nb].x == -d[0] && attachTo[nb].y == -d[1] && attachTo[nb].z == -d[2])
+                        {
+                            bound = true;
+                            break;
+                        }
                     }
                     if (!bound)
                     {
