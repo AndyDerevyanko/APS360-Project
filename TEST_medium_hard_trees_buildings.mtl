@@ -16,327 +16,375 @@ Kd 0.400 0.400 0.400
 newmtl other
 Kd 0.720 0.720 0.720
 
-newmtl building_28
-Kd 0.095 0.950 0.251
-
-newmtl building_47
-Kd 0.095 0.950 0.511
-
-newmtl building_68
-Kd 0.095 0.950 0.201
+newmtl building_67
+Kd 0.095 0.466 0.950
 
 newmtl building_17
-Kd 0.095 0.109 0.950
-
-newmtl building_23
-Kd 0.095 0.950 0.635
-
-newmtl building_38
-Kd 0.095 0.764 0.950
-
-newmtl building_76
-Kd 0.095 0.950 0.348
-
-newmtl building_49
-Kd 0.095 0.721 0.950
-
-newmtl building_90
-Kd 0.095 0.781 0.950
-
-newmtl building_13
-Kd 0.095 0.474 0.950
-
-newmtl building_77
-Kd 0.095 0.171 0.950
-
-newmtl building_20
-Kd 0.095 0.950 0.376
-
-newmtl building_42
-Kd 0.095 0.950 0.870
-
-newmtl building_54
-Kd 0.095 0.261 0.950
-
-newmtl building_14
-Kd 0.095 0.950 0.163
-
-newmtl building_15
-Kd 0.095 0.950 0.263
-
-newmtl building_65
-Kd 0.095 0.656 0.950
-
-newmtl building_71
-Kd 0.095 0.895 0.950
-
-newmtl building_1
-Kd 0.095 0.826 0.950
-
-newmtl building_37
-Kd 0.095 0.328 0.950
-
-newmtl building_57
-Kd 0.095 0.799 0.950
-
-newmtl building_7
-Kd 0.095 0.950 0.920
-
-newmtl building_35
-Kd 0.095 0.950 0.695
-
-newmtl building_18
-Kd 0.095 0.754 0.950
-
-newmtl building_59
-Kd 0.095 0.379 0.950
-
-newmtl building_91
-Kd 0.095 0.950 0.298
-
-newmtl building_10
-Kd 0.095 0.292 0.950
+Kd 0.095 0.304 0.950
 
 newmtl building_104
-Kd 0.095 0.459 0.950
-
-newmtl building_62
-Kd 0.095 0.731 0.950
-
-newmtl building_63
-Kd 0.095 0.950 0.139
-
-newmtl building_94
-Kd 0.095 0.950 0.650
-
-newmtl building_89
-Kd 0.095 0.201 0.950
-
-newmtl building_97
-Kd 0.095 0.950 0.782
-
-newmtl building_75
-Kd 0.095 0.672 0.950
-
-newmtl building_6
-Kd 0.095 0.950 0.333
-
-newmtl building_32
-Kd 0.095 0.545 0.950
-
-newmtl building_43
-Kd 0.095 0.950 0.257
-
-newmtl building_101
-Kd 0.095 0.896 0.950
-
-newmtl building_4
-Kd 0.095 0.707 0.950
-
-newmtl building_2
-Kd 0.095 0.950 0.406
-
-newmtl building_22
-Kd 0.095 0.950 0.107
-
-newmtl building_96
-Kd 0.095 0.950 0.378
-
-newmtl building_34
-Kd 0.095 0.950 0.546
-
-newmtl building_98
-Kd 0.095 0.950 0.688
-
-newmtl building_87
-Kd 0.095 0.950 0.706
-
-newmtl building_55
-Kd 0.095 0.774 0.950
-
-newmtl building_95
-Kd 0.095 0.950 0.783
-
-newmtl building_100
-Kd 0.095 0.950 0.339
-
-newmtl building_45
-Kd 0.095 0.908 0.950
-
-newmtl building_84
-Kd 0.095 0.950 0.806
-
-newmtl building_93
-Kd 0.095 0.950 0.314
-
-newmtl building_0
-Kd 0.095 0.950 0.657
-
-newmtl building_19
-Kd 0.095 0.369 0.950
-
-newmtl building_41
-Kd 0.095 0.950 0.454
-
-newmtl building_5
-Kd 0.095 0.950 0.702
-
-newmtl building_48
-Kd 0.095 0.132 0.950
-
-newmtl building_27
-Kd 0.095 0.188 0.950
-
-newmtl building_3
-Kd 0.095 0.197 0.950
-
-newmtl building_85
-Kd 0.095 0.950 0.918
-
-newmtl building_53
-Kd 0.095 0.950 0.206
-
-newmtl building_88
-Kd 0.095 0.950 0.320
-
-newmtl building_31
-Kd 0.095 0.107 0.950
-
-newmtl building_72
-Kd 0.095 0.950 0.745
-
-newmtl building_99
-Kd 0.095 0.950 0.871
-
-newmtl building_33
-Kd 0.095 0.950 0.783
-
-newmtl building_40
-Kd 0.095 0.141 0.950
-
-newmtl building_9
-Kd 0.095 0.950 0.622
-
-newmtl building_16
-Kd 0.095 0.518 0.950
-
-newmtl building_80
-Kd 0.095 0.839 0.950
-
-newmtl building_39
-Kd 0.095 0.950 0.736
-
-newmtl building_102
-Kd 0.095 0.195 0.950
-
-newmtl building_51
-Kd 0.095 0.616 0.950
-
-newmtl building_52
-Kd 0.095 0.950 0.453
-
-newmtl building_106
-Kd 0.095 0.475 0.950
-
-newmtl building_21
-Kd 0.095 0.950 0.096
-
-newmtl building_69
-Kd 0.095 0.114 0.950
-
-newmtl building_36
-Kd 0.095 0.507 0.950
-
-newmtl building_24
-Kd 0.095 0.950 0.626
-
-newmtl building_60
-Kd 0.095 0.780 0.950
-
-newmtl building_79
-Kd 0.095 0.708 0.950
-
-newmtl building_105
-Kd 0.095 0.261 0.950
-
-newmtl building_58
-Kd 0.095 0.693 0.950
-
-newmtl building_56
-Kd 0.095 0.950 0.784
-
-newmtl building_70
-Kd 0.095 0.259 0.950
-
-newmtl building_30
-Kd 0.095 0.950 0.922
+Kd 0.095 0.950 0.282
 
 newmtl building_12
-Kd 0.095 0.834 0.950
-
-newmtl building_82
-Kd 0.095 0.390 0.950
-
-newmtl building_86
-Kd 0.095 0.423 0.950
-
-newmtl building_83
-Kd 0.095 0.500 0.950
-
-newmtl building_92
-Kd 0.095 0.815 0.950
-
-newmtl building_8
-Kd 0.095 0.360 0.950
-
-newmtl building_50
-Kd 0.095 0.950 0.266
-
-newmtl building_74
-Kd 0.095 0.176 0.950
-
-newmtl building_11
-Kd 0.095 0.574 0.950
-
-newmtl building_73
-Kd 0.095 0.950 0.749
-
-newmtl building_64
-Kd 0.095 0.129 0.950
-
-newmtl building_107
-Kd 0.095 0.181 0.950
-
-newmtl building_67
-Kd 0.095 0.714 0.950
+Kd 0.095 0.319 0.950
 
 newmtl building_78
-Kd 0.095 0.709 0.950
+Kd 0.095 0.158 0.950
+
+newmtl building_105
+Kd 0.095 0.215 0.950
+
+newmtl building_68
+Kd 0.095 0.950 0.528
+
+newmtl building_58
+Kd 0.095 0.874 0.950
+
+newmtl building_2
+Kd 0.095 0.355 0.950
+
+newmtl building_91
+Kd 0.095 0.672 0.950
+
+newmtl building_55
+Kd 0.095 0.950 0.476
+
+newmtl building_107
+Kd 0.095 0.219 0.950
+
+newmtl building_65
+Kd 0.095 0.950 0.285
+
+newmtl building_89
+Kd 0.095 0.767 0.950
+
+newmtl building_94
+Kd 0.095 0.950 0.438
+
+newmtl building_123
+Kd 0.095 0.950 0.587
+
+newmtl building_109
+Kd 0.095 0.493 0.950
+
+newmtl building_72
+Kd 0.095 0.118 0.950
+
+newmtl building_27
+Kd 0.095 0.783 0.950
+
+newmtl building_69
+Kd 0.095 0.737 0.950
+
+newmtl building_113
+Kd 0.095 0.146 0.950
+
+newmtl building_41
+Kd 0.095 0.785 0.950
+
+newmtl building_118
+Kd 0.095 0.885 0.950
+
+newmtl building_75
+Kd 0.095 0.950 0.423
+
+newmtl building_6
+Kd 0.095 0.246 0.950
+
+newmtl building_112
+Kd 0.095 0.422 0.950
+
+newmtl building_47
+Kd 0.095 0.317 0.950
+
+newmtl building_96
+Kd 0.095 0.950 0.274
+
+newmtl building_111
+Kd 0.095 0.950 0.130
+
+newmtl building_97
+Kd 0.095 0.950 0.633
+
+newmtl building_52
+Kd 0.095 0.564 0.950
+
+newmtl building_60
+Kd 0.095 0.840 0.950
+
+newmtl building_1
+Kd 0.095 0.950 0.830
+
+newmtl building_63
+Kd 0.095 0.096 0.950
+
+newmtl building_99
+Kd 0.095 0.950 0.418
+
+newmtl building_15
+Kd 0.095 0.750 0.950
+
+newmtl building_0
+Kd 0.095 0.950 0.365
+
+newmtl building_83
+Kd 0.095 0.367 0.950
+
+newmtl building_54
+Kd 0.095 0.417 0.950
+
+newmtl building_22
+Kd 0.095 0.950 0.195
+
+newmtl building_10
+Kd 0.096 0.950 0.095
+
+newmtl building_11
+Kd 0.095 0.682 0.950
+
+newmtl building_87
+Kd 0.095 0.311 0.950
+
+newmtl building_90
+Kd 0.095 0.950 0.305
+
+newmtl building_48
+Kd 0.095 0.304 0.950
 
 newmtl building_66
-Kd 0.095 0.950 0.728
+Kd 0.095 0.788 0.950
 
-newmtl building_25
-Kd 0.095 0.950 0.131
+newmtl building_30
+Kd 0.095 0.950 0.308
 
-newmtl building_26
-Kd 0.095 0.950 0.171
+newmtl building_76
+Kd 0.095 0.950 0.295
 
-newmtl building_103
-Kd 0.095 0.336 0.950
+newmtl building_79
+Kd 0.095 0.378 0.950
+
+newmtl building_77
+Kd 0.095 0.400 0.950
+
+newmtl building_86
+Kd 0.095 0.245 0.950
 
 newmtl building_44
-Kd 0.095 0.950 0.696
+Kd 0.095 0.731 0.950
 
-newmtl building_81
-Kd 0.095 0.950 0.756
+newmtl building_82
+Kd 0.095 0.452 0.950
 
-newmtl building_61
-Kd 0.095 0.950 0.614
-
-newmtl building_29
-Kd 0.095 0.704 0.950
+newmtl building_73
+Kd 0.095 0.770 0.950
 
 newmtl building_46
-Kd 0.095 0.794 0.950
+Kd 0.095 0.653 0.950
+
+newmtl building_98
+Kd 0.095 0.387 0.950
+
+newmtl building_81
+Kd 0.095 0.950 0.135
+
+newmtl building_115
+Kd 0.095 0.557 0.950
+
+newmtl building_4
+Kd 0.095 0.533 0.950
+
+newmtl building_80
+Kd 0.095 0.896 0.950
+
+newmtl building_85
+Kd 0.095 0.147 0.950
+
+newmtl building_100
+Kd 0.095 0.950 0.689
+
+newmtl building_19
+Kd 0.095 0.950 0.339
+
+newmtl building_108
+Kd 0.095 0.592 0.950
+
+newmtl building_49
+Kd 0.095 0.950 0.279
+
+newmtl building_14
+Kd 0.095 0.666 0.950
+
+newmtl building_9
+Kd 0.095 0.546 0.950
+
+newmtl building_24
+Kd 0.095 0.950 0.919
+
+newmtl building_3
+Kd 0.095 0.791 0.950
+
+newmtl building_39
+Kd 0.095 0.706 0.950
+
+newmtl building_62
+Kd 0.095 0.950 0.617
+
+newmtl building_93
+Kd 0.095 0.950 0.188
+
+newmtl building_102
+Kd 0.095 0.950 0.166
+
+newmtl building_33
+Kd 0.095 0.950 0.667
+
+newmtl building_88
+Kd 0.095 0.759 0.950
+
+newmtl building_56
+Kd 0.095 0.950 0.690
+
+newmtl building_35
+Kd 0.095 0.654 0.950
+
+newmtl building_18
+Kd 0.095 0.950 0.711
+
+newmtl building_114
+Kd 0.095 0.950 0.662
+
+newmtl building_34
+Kd 0.095 0.950 0.269
+
+newmtl building_110
+Kd 0.095 0.715 0.950
+
+newmtl building_40
+Kd 0.095 0.523 0.950
+
+newmtl building_116
+Kd 0.095 0.610 0.950
+
+newmtl building_5
+Kd 0.095 0.526 0.950
+
+newmtl building_101
+Kd 0.095 0.852 0.950
+
+newmtl building_70
+Kd 0.095 0.950 0.650
+
+newmtl building_120
+Kd 0.095 0.950 0.815
+
+newmtl building_21
+Kd 0.095 0.920 0.950
+
+newmtl building_16
+Kd 0.095 0.807 0.950
+
+newmtl building_36
+Kd 0.095 0.950 0.904
+
+newmtl building_61
+Kd 0.095 0.950 0.473
+
+newmtl building_59
+Kd 0.095 0.551 0.950
+
+newmtl building_28
+Kd 0.095 0.824 0.950
+
+newmtl building_32
+Kd 0.095 0.950 0.695
+
+newmtl building_106
+Kd 0.095 0.337 0.950
+
+newmtl building_119
+Kd 0.095 0.877 0.950
+
+newmtl building_43
+Kd 0.095 0.950 0.246
+
+newmtl building_103
+Kd 0.095 0.950 0.206
+
+newmtl building_74
+Kd 0.095 0.950 0.728
+
+newmtl building_23
+Kd 0.095 0.950 0.694
+
+newmtl building_121
+Kd 0.095 0.416 0.950
+
+newmtl building_7
+Kd 0.095 0.616 0.950
+
+newmtl building_29
+Kd 0.095 0.950 0.577
+
+newmtl building_117
+Kd 0.095 0.950 0.720
+
+newmtl building_64
+Kd 0.095 0.950 0.236
+
+newmtl building_122
+Kd 0.095 0.942 0.950
+
+newmtl building_38
+Kd 0.095 0.323 0.950
+
+newmtl building_50
+Kd 0.095 0.857 0.950
+
+newmtl building_57
+Kd 0.095 0.542 0.950
+
+newmtl building_71
+Kd 0.095 0.950 0.745
+
+newmtl building_45
+Kd 0.095 0.113 0.950
+
+newmtl building_20
+Kd 0.095 0.950 0.332
+
+newmtl building_53
+Kd 0.095 0.950 0.146
+
+newmtl building_42
+Kd 0.095 0.696 0.950
+
+newmtl building_13
+Kd 0.095 0.950 0.641
+
+newmtl building_26
+Kd 0.095 0.245 0.950
+
+newmtl building_51
+Kd 0.095 0.950 0.808
+
+newmtl building_92
+Kd 0.095 0.950 0.864
+
+newmtl building_84
+Kd 0.095 0.529 0.950
+
+newmtl building_37
+Kd 0.095 0.218 0.950
+
+newmtl building_25
+Kd 0.095 0.950 0.355
+
+newmtl building_8
+Kd 0.095 0.950 0.273
+
+newmtl building_95
+Kd 0.095 0.950 0.614
+
+newmtl building_31
+Kd 0.095 0.517 0.950
 

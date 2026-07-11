@@ -19,16 +19,72 @@ VALIDATION
 [1/6]  TEST_extreme.test
 =======================================================
   buildingCatcher.exe ...
-Please enter world file name + extension (ex. myworld_trees.world): Please enter world block ID list + extension (ex. myworld_trees.blockIds): Please enter dimension (overworld/nether/end): Loaded 3410005 blocks  (dimension: overworld)
+Please enter world file name + extension (ex. myworld_trees.world): Please enter world block ID list + extension (ex. myworld_trees.blockIds): Please enter world block Properties list + extension (ex. myworld.blockProperties): Please enter dimension (overworld/nether/end): Loaded 3410005 blocks  (dimension: overworld)
 Search found 320 raw building components
 Air-density gate restricted 564 descents to straight-down
 Rewound 9 gate closures shorter than 3 layers
-Cast out 66251 absorbed terrain blocks
+Cast out 66314 absorbed terrain blocks
 Discarded 91 pure sandstone/terracotta components
-Overlap merge: 937 shared blocks united 55 structure pairs
-Discarded 66 tiny single-block-type components (<=5 blocks)
-After merge: 108 buildings
-Marking 6421 building blocks
+  merge pair (comp 297 + comp 300): 2 shared, e.g. block at (381, -32, -227)
+  merge pair (comp 107 + comp 145): 1 shared, e.g. block at (291, 62, -165)
+  merge pair (comp 86 + comp 162): 2 shared, e.g. block at (313, 62, -164)
+  merge pair (comp 8 + comp 141): 2 shared, e.g. block at (286, 62, -188)
+  merge pair (comp 36 + comp 161): 2 shared, e.g. block at (274, 62, -164)
+  merge pair (comp 71 + comp 94): 7 shared, e.g. block at (230, 64, -149)
+  merge pair (comp 66 + comp 83): 1 shared, e.g. block at (235, 64, -158)
+  merge pair (comp 1 + comp 160): 5 shared, e.g. block at (264, 62, -194)
+  merge pair (comp 2 + comp 160): 0 shared, e.g. block at (264, 62, -194)
+  merge pair (comp 47 + comp 128): 3 shared, e.g. block at (217, 63, -149)
+  merge pair (comp 10 + comp 149): 10 shared, e.g. block at (290, 62, -201)
+  merge pair (comp 20 + comp 149): 0 shared, e.g. block at (290, 62, -201)
+  merge pair (comp 36 + comp 153): 9 shared, e.g. block at (271, 62, -164)
+  merge pair (comp 4 + comp 157): 0 shared, e.g. block at (254, 62, -194)
+  merge pair (comp 318 + comp 319): 1 shared, e.g. block at (278, -43, -113)
+  merge pair (comp 23 + comp 73): 50 shared, e.g. block at (282, 62, -234)
+  merge pair (comp 17 + comp 83): 13 shared, e.g. block at (230, 64, -161)
+  merge pair (comp 103 + comp 104): 0 shared, e.g. block at (290, 62, -201)
+  merge pair (comp 20 + comp 30): 15 shared, e.g. block at (281, 62, -188)
+  merge pair (comp 61 + comp 63): 30 shared, e.g. block at (255, 64, -143)
+  merge pair (comp 59 + comp 95): 3 shared, e.g. block at (287, 63, -175)
+  merge pair (comp 11 + comp 108): 5 shared, e.g. block at (320, 63, -168)
+  merge pair (comp 306 + comp 315): 1 shared, e.g. block at (354, -34, -220)
+  merge pair (comp 18 + comp 109): 1 shared, e.g. block at (267, 63, -156)
+  merge pair (comp 10 + comp 104): 51 shared, e.g. block at (290, 62, -201)
+  merge pair (comp 3 + comp 160): 0 shared, e.g. block at (264, 62, -194)
+  merge pair (comp 37 + comp 124): 5 shared, e.g. block at (292, 63, -120)
+  merge pair (comp 286 + comp 287): 2 shared, e.g. block at (356, -31, -230)
+  merge pair (comp 48 + comp 58): 1 shared, e.g. block at (342, 66, -164)
+  merge pair (comp 1 + comp 157): 1 shared, e.g. block at (254, 62, -194)
+  merge pair (comp 24 + comp 43): 198 shared, e.g. block at (294, 66, -139)
+  merge pair (comp 22 + comp 126): 23 shared, e.g. block at (245, 63, -165)
+  merge pair (comp 317 + comp 319): 2 shared, e.g. block at (279, -43, -117)
+  merge pair (comp 30 + comp 50): 2 shared, e.g. block at (275, 64, -188)
+  merge pair (comp 316 + comp 317): 62 shared, e.g. block at (279, -43, -117)
+  merge pair (comp 42 + comp 72): 0 shared, e.g. block at (297, 63, -135)
+  merge pair (comp 298 + comp 299): 2 shared, e.g. block at (379, -32, -234)
+  merge pair (comp 7 + comp 51): 14 shared, e.g. block at (337, 67, -156)
+  merge pair (comp 308 + comp 310): 1 shared, e.g. block at (349, -33, -121)
+  merge pair (comp 102 + comp 149): 2 shared, e.g. block at (282, 62, -210)
+  merge pair (comp 26 + comp 72): 0 shared, e.g. block at (297, 63, -135)
+  merge pair (comp 84 + comp 115): 1 shared, e.g. block at (284, 63, -129)
+  merge pair (comp 25 + comp 43): 0 shared, e.g. block at (294, 66, -139)
+  merge pair (comp 59 + comp 134): 1 shared, e.g. block at (289, 62, -177)
+  merge pair (comp 309 + comp 310): 3 shared, e.g. block at (350, -33, -125)
+  merge pair (comp 284 + comp 309): 48 shared, e.g. block at (353, -32, -123)
+  merge pair (comp 283 + comp 295): 2 shared, e.g. block at (364, -30, -221)
+  merge pair (comp 32 + comp 36): 44 shared, e.g. block at (272, 63, -170)
+  merge pair (comp 6 + comp 71): 3 shared, e.g. block at (236, 65, -146)
+  merge pair (comp 14 + comp 155): 5 shared, e.g. block at (289, 62, -154)
+  merge pair (comp 20 + comp 59): 4 shared, e.g. block at (287, 63, -179)
+  merge pair (comp 43 + comp 72): 0 shared, e.g. block at (297, 63, -135)
+  merge pair (comp 282 + comp 295): 2 shared, e.g. block at (364, -30, -216)
+  merge pair (comp 20 + comp 141): 3 shared, e.g. block at (286, 62, -188)
+  merge pair (comp 307 + comp 315): 1 shared, e.g. block at (354, -34, -218)
+Overlap merge: 915 shared blocks united 55 structure pairs
+Connectivity split: 7 buildings were disconnected islands, split into 205 total buildings
+Discarded 81 tiny single-block-type components (<=5 blocks)
+After merge: 124 buildings
+Marking 6359 building blocks
 Building data written to C:\projects\Minecraft-Tools\TEST_medium_hard_trees_buildings.world
 
   renderer.py  (buildings) ...
