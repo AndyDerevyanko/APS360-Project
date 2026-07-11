@@ -361,12 +361,15 @@ function buildTorch(grp, mat, x, y, z, wallFacing, name) {
   // real wall torches pivot near the wall and lean the flame end away from
   // it — offsetting the straight model (as before) left it perfectly upright
   // and reading as a bolted-on iron bar instead of an attached torch.
+  // "facing" points away from the supporting block (see buildWallPlane), so
+  // the base must sit toward the OPPOSITE side of its own cell — where the
+  // support actually is — not toward the facing direction itself.
   const off = 0.4;
   let ox = 0, oz = 0;
-  if (wallFacing === 'north') oz = -off;
-  else if (wallFacing === 'south') oz = off;
-  else if (wallFacing === 'west') ox = -off;
-  else if (wallFacing === 'east') ox = off;
+  if (wallFacing === 'north') oz = off;
+  else if (wallFacing === 'south') oz = -off;
+  else if (wallFacing === 'west') ox = off;
+  else if (wallFacing === 'east') ox = -off;
 
   const wrap = new THREE.Group();
   wrap.position.set(cx + ox, y, cz + oz);
@@ -389,10 +392,10 @@ function buildButton(grp, mat, x, y, z, p) {
   let px = cx, py = y + 0.5, pz = cz, sx = 0.25, sy = 0.375, sz = 0.25;
   if (face === 'floor') { py = y + 0.0625; sx = 0.375; sy = 0.125; sz = 0.25; }
   else if (face === 'ceiling') { py = y + 0.9375; sx = 0.375; sy = 0.125; sz = 0.25; }
-  else if (facing === 'north') { pz = cz - off; }
-  else if (facing === 'south') { pz = cz + off; }
-  else if (facing === 'west') { px = cx - off; sx = 0.125; sy = 0.375; sz = 0.25; }
-  else if (facing === 'east') { px = cx + off; sx = 0.125; sy = 0.375; sz = 0.25; }
+  else if (facing === 'north') { pz = cz + off; }
+  else if (facing === 'south') { pz = cz - off; }
+  else if (facing === 'west') { px = cx + off; sx = 0.125; sy = 0.375; sz = 0.25; }
+  else if (facing === 'east') { px = cx - off; sx = 0.125; sy = 0.375; sz = 0.25; }
   addMesh(grp, box(sx, sy, sz), mat, px, py, pz);
 }
 
@@ -405,10 +408,10 @@ function buildLever(grp, mat, x, y, z, p) {
   let px = cx, py = y + 0.5, pz = cz;
   if (face === 'floor') py = y + 0.09375;
   else if (face === 'ceiling') py = y + 0.90625;
-  else if (facing === 'north') pz = cz - off;
-  else if (facing === 'south') pz = cz + off;
-  else if (facing === 'west') px = cx - off;
-  else if (facing === 'east') px = cx + off;
+  else if (facing === 'north') pz = cz + off;
+  else if (facing === 'south') pz = cz - off;
+  else if (facing === 'west') px = cx + off;
+  else if (facing === 'east') px = cx - off;
 
   const mountDim = face === 'wall' ? [0.375, 0.25, 0.125] : [0.375, 0.125, 0.25];
   addMesh(grp, box(mountDim[0], mountDim[1], mountDim[2]), mat, px, py, pz);
@@ -446,11 +449,15 @@ function buildFlowerPot(grp, mat, x, y, z, name) {
 function buildWallPlane(grp, mat, x, y, z, facing, heightFrac, liftFrac) {
   const cx = x + 0.5, cz = z + 0.5;
   const off = 0.5 - 0.03125;
+  // "facing" points AWAY from the block this is mounted on (see buildingCatcher's
+  // attachOffset, which supports the block opposite its facing vector), so the
+  // model must sit on the near side of ITS OWN cell facing that support — i.e.
+  // opposite the facing direction, not toward it.
   let px = cx, pz = cz, rotY = 0;
-  if (facing === 'north') { pz = cz - off; rotY = 0; }
-  else if (facing === 'south') { pz = cz + off; rotY = Math.PI; }
-  else if (facing === 'west') { px = cx - off; rotY = Math.PI / 2; }
-  else if (facing === 'east') { px = cx + off; rotY = -Math.PI / 2; }
+  if (facing === 'north') { pz = cz + off; rotY = 0; }
+  else if (facing === 'south') { pz = cz - off; rotY = Math.PI; }
+  else if (facing === 'west') { px = cx + off; rotY = Math.PI / 2; }
+  else if (facing === 'east') { px = cx - off; rotY = -Math.PI / 2; }
   const py = y + 0.5 + (liftFrac || 0);
   addMesh(grp, plane(1, heightFrac || 1), mat, px, py, pz, rotY);
 }
