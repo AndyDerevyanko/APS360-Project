@@ -30,6 +30,7 @@ BLOCK_IDS = {
     "oak_door": 15,
     "glass": 16,
     "oak_stairs": 17,
+    "oak_log": 18,
 }
 NATURAL = {"grass_block", "dirt", "stone"}
 
@@ -253,7 +254,111 @@ def s10():
     return S
 
 
-SCENARIOS = [s1, s2, s3, s4, s5, s6, s7, s8, s9, s10]
+def vhouse(S, x0, z0, sx, sz, ys, wall, floor, group, door):
+    """Village-style house: log corner posts, 4-tall walls, plank floor, and an
+    overhanging two-tier stair roof. door is 'south' or 'north'."""
+    base, wtop = ys + 1, ys + 4
+    xm = x0 + sx // 2
+    dz = z0 if door == "south" else z0 + sz - 1
+    door_cells = {(xm, base + 1, dz), (xm, base + 2, dz)}
+    corners = {(x0, z0), (x0 + sx - 1, z0), (x0, z0 + sz - 1), (x0 + sx - 1, z0 + sz - 1)}
+    for x in range(x0, x0 + sx):
+        for z in range(z0, z0 + sz):
+            edge = x in (x0, x0 + sx - 1) or z in (z0, z0 + sz - 1)
+            if not edge:
+                S.set(x, base, z, floor, group)
+                continue
+            mat = "oak_log" if (x, z) in corners else wall
+            for y in range(base, wtop + 1):
+                if (x, y, z) not in door_cells:
+                    S.set(x, y, z, mat, group)
+    for x in range(x0 - 1, x0 + sx + 1):
+        for z in range(z0 - 1, z0 + sz + 1):
+            S.set(x, wtop + 1, z, "oak_stairs", group)
+    for x in range(x0 + 1, x0 + sx - 1):
+        for z in range(z0 + 1, z0 + sz - 1):
+            S.set(x, wtop + 2, z, "oak_stairs", group)
+    S.set(xm, base + 1, dz, "oak_door", group)
+
+
+def s11():
+    """Hillside village: a dirt path climbs from the valley (y4) up a steep knoll
+    to a house perched on a small terrace pad (y11). The perched house's descent
+    keeps an OPEN air-density gate down the hillside (drop-offs fill the sample
+    window with air) and absorbs the path at MANY Y levels; its ground commits in
+    the valley, so a skirt zone tied to compGround misses every uphill segment —
+    the real-world 'one structure grabbing half the village path' failure."""
+    S = Scene("S11_hillside_village_multiY_path")
+    houses = [
+        (6, 25, 9, 8, 4, "oak_planks", "oak_planks", "houseA", "south"),
+        (20, 10, 8, 8, 4, "cobblestone", "oak_planks", "houseB", "north"),
+        (48, 24, 8, 8, 11, "stone_bricks", "oak_planks", "houseE", "south"),
+    ]
+
+    def cone(x, z):
+        r = ((x - 52) ** 2 + (z - 28) ** 2) ** 0.5
+        return 4 + max(0, 7 - int(r / 1.5))
+
+    def path_y(x):
+        return min(11, 4 + max(0, (x - 28 + 2) // 3))
+
+    path_cols = {(x, z) for x in range(2, 56) for z in (21, 22)}
+    for x in range(0, 70):
+        for z in range(0, 44):
+            ys = cone(x, z)
+            for (px, pz, sx, sz, pys, *_) in houses:
+                if px - 1 <= x <= px + sx and pz - 1 <= z <= pz + sz:
+                    ys = pys
+            if (x, z) in path_cols:
+                ys = path_y(x)
+                S.set(x, ys, z, "dirt_path", "path")
+            else:
+                S.set(x, ys, z, "grass_block")
+            S.set(x, ys - 1, z, "dirt")
+            S.set(x, ys - 2, z, "dirt")
+            S.set(x, ys - 3, z, "stone")
+            S.set(x, ys - 4, z, "stone")
+    for hx in houses:
+        vhouse(S, *hx[:5], hx[5], hx[6], hx[7], door=hx[8])
+    # door spurs: the cell RIGHT under a roof eave is left ungrouped (either a
+    # doorstep of the house or path is defensible there), the rest are path
+    S.set(10, 4, 23, "dirt_path", "path")
+    S.set(10, 4, 24, "dirt_path")
+    S.set(24, 4, 18, "dirt_path")
+    for z in (19, 20):
+        S.set(24, 4, z, "dirt_path", "path")
+    S.set(52, 11, 23, "dirt_path")
+    S.separate.append(("houseA", "path"))
+    S.separate.append(("houseB", "path"))
+    S.separate.append(("houseE", "path"))
+    S.separate.append(("houseA", "houseB"))
+    S.separate.append(("houseE", "houseA"))
+    return S
+
+
+def s12():
+    """Mixed-material house (stone walls, plank floor, log corners, stair roof —
+    no shared block type between its parts) sunk in a tight pit so the gate
+    commits to drilling and shatters it into per-column fragments. The merge must
+    reassemble ONE house even though the fragments share no material."""
+    S = Scene("S12_mixed_material_fragmented_house")
+    terrain(S, 0, 44, 0, 44, 4)
+    for x in range(0, 44):
+        for z in range(0, 44):
+            if 14 <= x <= 26 and 18 <= z <= 29:
+                continue
+            for y in range(5, 10):
+                S.set(x, y, z, "dirt")
+            S.set(x, 10, z, "grass_block")
+    vhouse(S, 16, 20, 9, 8, 4, "stone_bricks", "oak_planks", "house", door="south")
+    for z in range(31, 44):
+        for x in (19, 20, 21):
+            S.set(x, 11, z, "dirt_path", "path")
+    S.separate.append(("house", "path"))
+    return S
+
+
+SCENARIOS = [s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12]
 
 
 # ── world file IO ──────────────────────────────────────────────────────────────

@@ -338,10 +338,6 @@ int main()
     // is committed as real ground and the gate latches shut for the rest of that
     // building (so a basement drilling past a cave can't reopen and eat the cave).
     constexpr int    REWIND_MAX    = 2;
-    // Cast-out window: on every layer from CASTOUT_RANGE above the committed ground
-    // level downward, absorbed naturals that sit outside the building's own walls
-    // are consumed terrain and get stripped back out of the component.
-    constexpr int    CASTOUT_RANGE = 2;
     // Components this small (a lone torch, a rail) pick a best merge partner even
     // without a shared block type, and skirt clusters this small stay with their
     // parent. Matches the tiny-discard threshold so nothing genuinely attached
@@ -380,9 +376,8 @@ int main()
 
     int groundGated = 0;  // descents the gate forced to straight-down (debug)
     int blipRewinds = 0;  // short gate closures undone by the rewind (debug)
-    int castOut = 0;      // absorbed terrain naturals stripped near/below ground (debug)
+    int castOut = 0;      // absorbed terrain naturals stripped back out (debug)
     int compCount = 0;
-    std::vector<int> compGround; // per-component committed ground level (INT_MIN = never grounded)
     for (int oi = 0; oi < n; oi++)
     {
         int start = order[oi];
@@ -413,7 +408,6 @@ int main()
         // the gate shut for the rest of this building.
         int closedStreak = 0;
         bool committed = false;
-        int groundLevel = INT_MIN;
         int forcedOpen = 0; // gate evaluations still forced open after a rewind
         int cpLevel = 0;
         std::vector<Key> cpLayer;
@@ -532,10 +526,7 @@ int main()
                     }
                     closedStreak++;
                     if (closedStreak > REWIND_MAX)
-                    {
                         committed = true;
-                        groundLevel = cpZenith ? cpLevel : cpLevel - 1;
-                    }
                 }
                 else if (closedStreak > 0)
                 {
@@ -605,17 +596,14 @@ int main()
             level--;
         }
 
-        // the search ended while inside a short closure — that closure IS the ground
-        if (!committed && closedStreak > 0)
-            groundLevel = cpZenith ? cpLevel : cpLevel - 1;
-
-        // ── cast-out: strip absorbed terrain near/below ground ────────────────
-        // On every layer from CASTOUT_RANGE above ground level downward, a natural
-        // block is kept only if it is enclosed by this building's unnatural blocks
-        // on all four sides of its own layer (an interior floor) or has a mounted
-        // block of the building bound to it (torch, rail, sign, ...). Everything
-        // else is terrain the descent consumed — unclaim it.
-        if (groundLevel != INT_MIN)
+        // ── cast-out: strip absorbed terrain ───────────────────────────────────
+        // On every layer, a natural block is kept only if it is enclosed by this
+        // building's unnatural blocks on all four sides of its own layer (an
+        // interior floor) or has a mounted block of the building bound to it
+        // (torch, rail, sign, ...). Everything else is terrain the descent
+        // consumed — unclaim it. Unconditional on purpose: a hillside search can
+        // absorb terrain at ANY height and may never commit a ground level at all
+        // (it can end on an open-gate all-natural layer), so no zone is safe.
         {
             std::unordered_map<int, std::vector<int>> natsByLevel;
             // per level: unnatural row/column extents for the enclosure ray test
@@ -624,7 +612,6 @@ int main()
             for (int b : claimed)
             {
                 int ly = pos[b].y;
-                if (ly > groundLevel + CASTOUT_RANGE) continue;
                 if (isNat[b])
                 {
                     natsByLevel[ly].push_back(b);
@@ -673,14 +660,12 @@ int main()
                 }
             }
         }
-
-        compGround.push_back(groundLevel);
     }
 
     std::cout << "Search found " << compCount << " raw building components" << std::endl;
     std::cout << "Air-density gate restricted " << groundGated << " descents to straight-down" << std::endl;
     std::cout << "Rewound " << blipRewinds << " gate closures shorter than " << REWIND_MAX + 1 << " layers" << std::endl;
-    std::cout << "Cast out " << castOut << " absorbed terrain blocks near/below ground level" << std::endl;
+    std::cout << "Cast out " << castOut << " absorbed terrain blocks" << std::endl;
 
     // ── discard pure sandstone / terracotta terrain ───────────────────────────
     // A component whose unnatural blocks are all a single discardable type (one
@@ -751,25 +736,22 @@ int main()
     }
 
     // ── skirt split: peel ground-hugging sheets (roads) off buildings ──────────
-    // A surface-laid road sits at wall-base level, where the gate is still open,
-    // so the plane BFS absorbs it into the house DURING the search — no merge rule
-    // can undo that. Fix it geometrically: in the zone y <= ground+1, a non-mounted
-    // unnatural block RESTING ON TERRAIN and carrying at most PILLAR_MAX contiguous
-    // same-component blocks is sheet material. Ray-cast on its own layer to the
-    // nearest load-bearing block in +x/-x/+z/-z (within ENCLOSE_MAX — beyond that a
-    // bound is unrelated scenery): enclosed by its own component it is an interior
-    // floor and stays; enclosed by another component it is that building's floor
-    // (claimed by the wrong search) and transfers over; open on any side it is
-    // skirt. Skirt cells flanked by two kept same-component blocks are doorway
-    // rows and get rescued. Remaining 18-connected skirt clusters bigger than
+    // A surface-laid road sits where the gate is still open, so the plane BFS
+    // absorbs it into the house DURING the search — no merge rule can undo that.
+    // Fix it geometrically, at EVERY height (a hillside path is absorbed at many
+    // Y levels, so no ground-level zone is safe): a non-mounted unnatural block
+    // RESTING ON TERRAIN and carrying at most PILLAR_MAX contiguous same-component
+    // blocks is sheet material — unless it is ROOFED. A floor cell sits under its
+    // building's ceiling; a road cell sits under open sky. Roofed cells stay as
+    // floor (transferring to the roofing component if a different search claimed
+    // them first); the rest is skirt. 18-connected skirt clusters bigger than
     // ATTACH_MAX_SIZE but smaller than the whole component split off as their own
     // component, divorced from the parent so the merge cannot reunite them.
     std::vector<std::pair<int, int>> divorced;
     {
         const int searchComps = compCount;
-        constexpr int PILLAR_MAX = 2;  // lamp posts and fences ride along with the sheet
-        constexpr int ENCLOSE_MAX = 12; // a bound farther than this is scenery down the
-                                        // line (another building), not a wall around this cell
+        constexpr int PILLAR_MAX = 2; // lamp posts and fences ride along with the sheet
+        constexpr int COVER_MAX = 16; // how far up to look for a roof over a floor cell
 
         auto isLoad = [&](int b) { return comp[b] >= 0 && !isNat[b] && !mountedIDs.count(btype[b]); };
 
@@ -781,7 +763,6 @@ int main()
         {
             if (!isLoad(i)) continue;
             int c = comp[i];
-            if (compGround[c] == INT_MIN || pos[i].y > compGround[c] + 1) continue;
             auto below = idx.find(Key{pos[i].x, pos[i].y - 1, pos[i].z});
             if (below == idx.end() || !isNat[below->second])
                 continue; // sheets rest on terrain — a roof row over air (whose
@@ -809,126 +790,80 @@ int main()
             }
         }
 
-        // per-layer ray maps over load-bearing cells (candidates and riders excluded)
-        std::unordered_set<int> candLevels;
-        for (int i : candList) candLevels.insert(pos[i].y);
-        std::unordered_map<int, std::unordered_map<int, std::vector<std::pair<int, int>>>> rowsAt; // y → z → (x, comp)
-        std::unordered_map<int, std::unordered_map<int, std::vector<std::pair<int, int>>>> colsAt; // y → x → (z, comp)
-        for (int i = 0; i < n; i++)
-        {
-            if (!isLoad(i) || cand[i] || riderFlag[i] || !candLevels.count(pos[i].y)) continue;
-            rowsAt[pos[i].y][pos[i].z].push_back({pos[i].x, comp[i]});
-            colsAt[pos[i].y][pos[i].x].push_back({pos[i].z, comp[i]});
-        }
-        for (auto &lv : rowsAt)
-            for (auto &r : lv.second) std::sort(r.second.begin(), r.second.end());
-        for (auto &lv : colsAt)
-            for (auto &r : lv.second) std::sort(r.second.begin(), r.second.end());
-
-        // nearest load-bearing block along one ray → (distance, component), or (-1,-1)
-        auto nearestBound = [](const std::unordered_map<int, std::vector<std::pair<int, int>>> &lines,
-                               int line, int coord, bool below) -> std::pair<int, int>
-        {
-            auto lit = lines.find(line);
-            if (lit == lines.end()) return {-1, -1};
-            const auto &v = lit->second;
-            if (below)
-            {
-                auto it = std::lower_bound(v.begin(), v.end(), std::make_pair(coord, INT_MIN));
-                if (it == v.begin()) return {-1, -1};
-                --it;
-                return {coord - it->first, it->second};
-            }
-            auto it = std::upper_bound(v.begin(), v.end(), std::make_pair(coord, INT_MAX));
-            if (it == v.end()) return {-1, -1};
-            return {it->first - coord, it->second};
-        };
-
-        int keptFloor = 0, transferredFloor = 0;
+        // roofed = floor, open sky = sheet. Scan straight up (past this cell's own
+        // riders and past mounted blocks like doors and torches) for the nearest
+        // solid block: a claimed unnatural block there is a ceiling and the cell
+        // is FLOOR; a natural block is a terrain overhang, not a roof, and anything
+        // else leaves the cell under open sky — sheet material.
         std::vector<char> finalSkirt(n, 0);
-        std::vector<char> resolvedFloor(n, 0);
+        std::vector<int> floorCells;
+        std::unordered_map<int, int> ceilCompOf;
         for (int i : candList)
         {
-            int x = pos[i].x, y = pos[i].y, z = pos[i].z;
-            std::pair<int, int> b[4] = {
-                nearestBound(rowsAt[y], z, x, true), nearestBound(rowsAt[y], z, x, false),
-                nearestBound(colsAt[y], x, z, true), nearestBound(colsAt[y], x, z, false)};
-            bool openSide = false;
-            for (auto &bb : b)
-                if (bb.first < 0 || bb.first > ENCLOSE_MAX) openSide = true;
-            if (openSide)
-            {
-                finalSkirt[i] = 1; // open on some side — sheet material
-                continue;
-            }
-
-            // majority component among the four nearest bounds; ties go to the closest
-            std::unordered_map<int, int> votes;
-            for (auto &bb : b) votes[bb.second]++;
-            int win = -1, winV = 0, winD = INT_MAX;
-            for (auto &bb : b)
-            {
-                int v = votes[bb.second];
-                if (v > winV || (v == winV && bb.first < winD)) { win = bb.second; winV = v; winD = bb.first; }
-            }
-
-            cand[i] = 0;
-            resolvedFloor[i] = 1;
-            if (win == comp[i]) { keptFloor++; continue; }
-            comp[i] = win;
+            int fromDy = 1;
             auto rid = riderOf.find(i);
-            if (rid != riderOf.end())
-                for (int r : rid->second) comp[r] = win;
-            transferredFloor++;
+            if (rid != riderOf.end()) fromDy += (int)rid->second.size();
+            int ceilComp = -1;
+            for (int dy = fromDy; dy <= COVER_MAX; dy++)
+            {
+                auto it = idx.find(Key{pos[i].x, pos[i].y + dy, pos[i].z});
+                if (it == idx.end()) continue;
+                int a = it->second;
+                if (isNat[a]) break;
+                if (mountedIDs.count(btype[a])) continue;
+                if (comp[a] >= 0) ceilComp = comp[a];
+                break;
+            }
+            if (ceilComp < 0)
+                finalSkirt[i] = 1;
+            else
+            {
+                ceilCompOf[i] = ceilComp;
+                floorCells.push_back(i);
+            }
         }
 
-        // a sheet cell flanked on two or more sides by non-sheet load blocks, at
-        // least one of them resolved FLOOR, is a doorway row or floor strip inside
-        // a wall ring, not road — hand it to a floor flank's component, to a
-        // fixpoint. The flanks may belong to DIFFERENT components (a drill-
-        // fragmented house scatters them across fragments; a neighbouring search
-        // may have claimed this house's floor first): any floor flank's component
-        // is a fine home because the merge unites the fragments afterwards. The
-        // floor requirement is what keeps this honest — two bare wall faces
-        // meeting at an inside corner never swallow the path cell hugging them.
-        int rescued = 0;
-        const int dirs4[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-        bool resChanged = true;
-        while (resChanged)
+        // a floor cell must end up in a component it physically touches, or the
+        // connectivity relabel below would strand it (the ceiling is usually
+        // several air blocks up): adopt the component of an adjacent load block
+        // on its own layer — the wall/base ring beside it — waving inward across
+        // the floor to a fixpoint. The ceiling component is only a fallback.
+        int keptFloor = 0, transferredFloor = 0;
         {
-            resChanged = false;
-            for (int i : candList)
+            const int dirs4[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+            std::vector<char> assigned(n, 0);
+            auto settle = [&](int i, int c) {
+                assigned[i] = 1;
+                if (comp[i] == c) { keptFloor++; return; }
+                comp[i] = c;
+                auto rid = riderOf.find(i);
+                if (rid != riderOf.end())
+                    for (int r : rid->second) comp[r] = c;
+                transferredFloor++;
+            };
+            bool ch = true;
+            while (ch)
             {
-                if (!finalSkirt[i]) continue;
-                int flanks = 0;
-                std::unordered_map<int, int> floorFlank;
-                for (auto &d : dirs4)
+                ch = false;
+                for (int i : floorCells)
                 {
-                    auto it = idx.find(Key{pos[i].x + d[0], pos[i].y, pos[i].z + d[1]});
-                    if (it == idx.end()) continue;
-                    int nb = it->second;
-                    if (isLoad(nb) && !finalSkirt[nb])
+                    if (assigned[i]) continue;
+                    for (auto &d : dirs4)
                     {
-                        flanks++;
-                        if (resolvedFloor[nb]) floorFlank[comp[nb]]++;
+                        auto it = idx.find(Key{pos[i].x + d[0], pos[i].y, pos[i].z + d[1]});
+                        if (it == idx.end()) continue;
+                        int nb = it->second;
+                        if (!isLoad(nb) || finalSkirt[nb] || riderFlag[nb]) continue;
+                        if (cand[nb] && !assigned[nb]) continue;
+                        settle(i, comp[nb]);
+                        ch = true;
+                        break;
                     }
                 }
-                if (flanks < 2 || floorFlank.empty()) continue;
-                int win = -1, winV = 0;
-                for (auto &kv : floorFlank)
-                    if (kv.second > winV) { win = kv.first; winV = kv.second; }
-                finalSkirt[i] = 0;
-                resolvedFloor[i] = 1;
-                if (comp[i] != win)
-                {
-                    comp[i] = win;
-                    auto rid = riderOf.find(i);
-                    if (rid != riderOf.end())
-                        for (int r : rid->second) comp[r] = win;
-                }
-                rescued++;
-                resChanged = true;
             }
+            for (int i : floorCells)
+                if (!assigned[i])
+                    settle(i, ceilCompOf[i]);
         }
 
         std::vector<int> nmCount(searchComps, 0);
@@ -986,7 +921,6 @@ int main()
                 if (!foreign) continue;
             }
             int nc = compCount++;
-            compGround.push_back(compGround[c]);
             divorced.push_back({c, nc});
             splitSheets++;
             for (int b : cluster)
@@ -1026,10 +960,58 @@ int main()
             }
         }
 
-        std::cout << "Skirt: kept " << keptFloor << " enclosed floor cells, transferred " << transferredFloor
-                  << " to their enclosing building, rescued " << rescued << " doorway cells" << std::endl;
+        std::cout << "Skirt: kept " << keptFloor << " roofed floor cells, transferred " << transferredFloor
+                  << " to their roofing building" << std::endl;
         std::cout << "Skirt split " << splitSheets << " ground sheets (" << splitBlocks
                   << " blocks) off their parents; remounted " << remounted << " mounted blocks" << std::endl;
+    }
+
+    // ── connectivity relabel: one component id per connected island ────────────
+    // The cast-out and skirt passes remove the very blocks (consumed terrain, an
+    // absorbed path) that CONNECTED distant structures inside one search
+    // component — a hillside search can reach several houses through the path it
+    // ate. What remains under a single id may be several disjoint buildings:
+    // split every component into its 18-connected islands so each gets its own
+    // id. Pieces that genuinely touch are re-united by the merge afterwards.
+    {
+        int before = compCount;
+        std::vector<int> newComp(n, -1);
+        std::unordered_map<int, std::vector<int>> oldToNew;
+        int newCount = 0;
+        for (int s = 0; s < n; s++)
+        {
+            if (comp[s] < 0 || newComp[s] != -1) continue;
+            int nc = newCount++;
+            oldToNew[comp[s]].push_back(nc);
+            std::vector<int> stk{s};
+            newComp[s] = nc;
+            while (!stk.empty())
+            {
+                int b = stk.back();
+                stk.pop_back();
+                for (auto &d : dirs18)
+                {
+                    auto it = idx.find(Key{pos[b].x + d[0], pos[b].y + d[1], pos[b].z + d[2]});
+                    if (it == idx.end()) continue;
+                    int nb = it->second;
+                    if (newComp[nb] == -1 && comp[nb] == comp[b])
+                    {
+                        newComp[nb] = nc;
+                        stk.push_back(nb);
+                    }
+                }
+            }
+        }
+        std::vector<std::pair<int, int>> newDivorced;
+        for (auto &p : divorced)
+            for (int a : oldToNew[p.first])
+                for (int b : oldToNew[p.second])
+                    newDivorced.push_back({a, b});
+        divorced.swap(newDivorced);
+        comp.swap(newComp);
+        compCount = newCount;
+        std::cout << "Connectivity relabel: " << before << " components became "
+                  << compCount << " islands" << std::endl;
     }
 
     // ── merge v2: geometry-aware union of touching components ─────────────────
