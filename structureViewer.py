@@ -155,6 +155,16 @@ def classify_shape(name):
         return "chain"
     if name in ("cobweb",):
         return "cross"
+    if name == "lever":
+        return "lever"
+    if name == "redstone_wire":
+        return "redstone"
+    if name in ("lantern", "soul_lantern"):
+        return "lantern"
+    if name == "candle" or ends_any(name, ("_candle",)):
+        return "candle"
+    if name == "flower_pot" or name.startswith("potted_"):
+        return "flower_pot"
     if (
         ends_any(name, ("_sapling",))  # leaves are real full-cube blocks, NOT billboards
         or name
@@ -260,6 +270,19 @@ def base_color(name):
     if name in ("dirt_path", "grass_path"):
         return "#9c8158", "#c8a95c"
 
+    if "torch" in name:
+        return ("#4a3c2c" if name.startswith("soul_") else "#6b4423"), None
+    if name == "lever":
+        return "#8a8a8a", None
+    if name == "redstone_wire":
+        return "#a01414", None
+    if name in ("lantern", "soul_lantern"):
+        return ("#2a6b66" if name == "soul_lantern" else "#3a3a3a"), None
+    if name == "candle":
+        return "#d9cfa0", None
+    if name == "flower_pot" or name.startswith("potted_"):
+        return "#8a4a34", None
+
     # dyed categories
     if (
         ends_any(name, ("_wool", "_carpet", "_concrete", "_concrete_powder",
@@ -328,6 +351,7 @@ def base_color(name):
 RELEVANT_PROP_KEYS = {
     "facing", "half", "type", "shape", "hinge", "open", "axis",
     "north", "south", "east", "west", "rotation", "part", "powered",
+    "face", "hanging",
 }
 
 
@@ -421,13 +445,19 @@ _CUBE_FACES = [
 ]
 
 
+def _is_texturable_wood(name):
+    """Full wood blocks (logs, planks) need per-block textures to tell them
+    apart, so they can't go through the flat-colored merged-cube fast path."""
+    return hex_for_wood(name) is not None
+
+
 def make_structure(comp_id, blocks):
     min_x = min(b["x"] for b in blocks); max_x = max(b["x"] for b in blocks)
     min_y = min(b["y"] for b in blocks); max_y = max(b["y"] for b in blocks)
     min_z = min(b["z"] for b in blocks); max_z = max(b["z"] for b in blocks)
 
-    cube_blocks = [b for b in blocks if b["s"] == "cube"]
-    other_blocks = [b for b in blocks if b["s"] != "cube"]
+    cube_blocks = [b for b in blocks if b["s"] == "cube" and not _is_texturable_wood(b["n"])]
+    other_blocks = [b for b in blocks if b["s"] != "cube" or _is_texturable_wood(b["n"])]
     occupied = {(b["x"], b["y"], b["z"]) for b in cube_blocks}
 
     # color hex -> (positions, normals), both flat float lists, 3 per vertex
