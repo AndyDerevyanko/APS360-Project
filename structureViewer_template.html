@@ -286,7 +286,12 @@ function buildFenceLike(grp, mat, x, y, z, p, cfg) {
 
   const armLen = 0.5 - cfg.postW / 2;
   const armOffset = cfg.postW / 2 + armLen / 2;
-  const armY = y + cfg.armH / 2 + cfg.armYOff;
+  // wood fences have two thin rails with a visible gap between them; walls
+  // and panes connect with one solid band, so they keep passing armH/armYOff.
+  const bands = cfg.railOffsets
+    ? cfg.railOffsets.map((o) => ({ h: cfg.railH, cy: y + o }))
+    : [{ h: cfg.armH, cy: y + cfg.armH / 2 + cfg.armYOff }];
+
   const dirs = [['north', 0, -1], ['south', 0, 1], ['west', -1, 0], ['east', 1, 0]];
   for (const [key, dx, dz] of dirs) {
     const v = p[key];
@@ -294,7 +299,9 @@ function buildFenceLike(grp, mat, x, y, z, p, cfg) {
     if (!connected) continue;
     const w = dx !== 0 ? armLen : cfg.postW;
     const d = dz !== 0 ? armLen : cfg.postW;
-    addMesh(grp, box(w, cfg.armH, d), mat, cx + dx * armOffset, armY, cz + dz * armOffset);
+    for (const band of bands) {
+      addMesh(grp, box(w, band.h, d), mat, cx + dx * armOffset, band.cy, cz + dz * armOffset);
+    }
   }
 }
 
@@ -504,7 +511,7 @@ function buildBlock(grp, b) {
       break;
     }
     case 'stair': buildStair(grp, mat, b.x, b.y, b.z, p); break;
-    case 'fence': buildFenceLike(grp, mat, b.x, b.y, b.z, p, { postW: 0.25, postH: 1.0, armH: 0.5, armYOff: 0.125 }); break;
+    case 'fence': buildFenceLike(grp, mat, b.x, b.y, b.z, p, { postW: 0.25, postH: 1.0, railH: 0.1875, railOffsets: [0.46875, 0.84375] }); break;
     case 'wall': buildFenceLike(grp, mat, b.x, b.y, b.z, p, { postW: 0.5, postH: 0.875, armH: 0.875, armYOff: -0.0625, wallMode: true }); break;
     case 'pane': buildFenceLike(grp, mat, b.x, b.y, b.z, p, { postW: 0.125, postH: 1.0, armH: 1.0, armYOff: 0.0 }); break;
     case 'fence_gate': buildFenceGate(grp, mat, b.x, b.y, b.z, p); break;
