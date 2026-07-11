@@ -31,6 +31,7 @@ BLOCK_IDS = {
     "glass": 16,
     "oak_stairs": 17,
     "oak_log": 18,
+    "wall_torch": 19,
 }
 NATURAL = {"grass_block", "dirt", "stone"}
 
@@ -43,13 +44,17 @@ class Scene:
     def __init__(self, name):
         self.name = name
         self.blocks = {}   # (x,y,z) -> block name
+        self.props = {}    # (x,y,z) -> "key=val,..." block-state string
         self.groups = {}   # group name -> set of coords
         self.separate = [] # (groupA, groupB): must not share a component id
+        self.max_leaks = 0 # max tolerated non-group blocks marked as building
 
-    def set(self, x, y, z, block, group=None):
+    def set(self, x, y, z, block, group=None, props=None):
         self.blocks[(x, y, z)] = block
         if group:
             self.groups.setdefault(group, set()).add((x, y, z))
+        if props:
+            self.props[(x, y, z)] = props
 
 
 def terrain(S, x0, x1, z0, z1, ys):
@@ -289,6 +294,7 @@ def s11():
     the valley, so a skirt zone tied to compGround misses every uphill segment —
     the real-world 'one structure grabbing half the village path' failure."""
     S = Scene("S11_hillside_village_multiY_path")
+    S.max_leaks = 3  # a couple of ambiguous doorstep-adjacent path cells near the pit edges
     houses = [
         (6, 25, 9, 8, 4, "oak_planks", "oak_planks", "houseA", "south"),
         (20, 10, 8, 8, 4, "cobblestone", "oak_planks", "houseB", "north"),
@@ -358,7 +364,186 @@ def s12():
     return S
 
 
-SCENARIOS = [s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12]
+def s13():
+    """Two physically SEPARATE houses standing close together (3-block gap,
+    1-block short of the overhangs touching), with NO path at all — isolates
+    whether proximity alone (no bridging material) is enough to fuse them."""
+    S = Scene("S13_close_neighbors_no_path")
+    terrain(S, 0, 60, 0, 60, 4)
+    vhouse(S, 10, 20, 7, 7, 4, "oak_planks", "oak_planks", "houseA", door="south")
+    vhouse(S, 20, 20, 7, 7, 4, "cobblestone", "cobblestone", "houseB", door="south")
+    S.separate.append(("houseA", "houseB"))
+    return S
+
+
+def s14():
+    """Same two houses, plus a path that runs near both but never touches
+    either wall or door (a real gap kept on both ends) — matches the
+    screenshot, where the path renders as a visibly different color from
+    both houses, meaning it is NOT the bridge between them."""
+    S = Scene("S14_close_neighbors_detached_path")
+    terrain(S, 0, 60, 0, 60, 4)
+    vhouse(S, 10, 20, 7, 7, 4, "oak_planks", "oak_planks", "houseA", door="south")
+    vhouse(S, 20, 20, 7, 7, 4, "cobblestone", "cobblestone", "houseB", door="south")
+    # path stays 2 blocks clear of both doors/walls (z=17, doors face z=20)
+    for x in range(9, 28):
+        S.set(x, 5, 16, "dirt_path", "path")
+    S.separate.append(("houseA", "houseB"))
+    S.separate.append(("houseA", "path"))
+    S.separate.append(("houseB", "path"))
+    return S
+
+
+def s15():
+    """Parameterized gap sweep: same two houses as S13, gap shrunk to the
+    minimum before overhangs actually touch (1-block real gap becomes 0).
+    Informational only (no S.separate): once the overhangs physically touch
+    they ARE one connected unnatural structure by ordinary BFS adjacency --
+    correctly one building, not a bug to assert against."""
+    S = Scene("S15_close_neighbors_1block_gap")
+    terrain(S, 0, 60, 0, 60, 4)
+    vhouse(S, 10, 20, 7, 7, 4, "oak_planks", "oak_planks", "houseA", door="south")
+    vhouse(S, 18, 20, 7, 7, 4, "cobblestone", "cobblestone", "houseB", door="south")
+    return S
+
+
+def s16():
+    """Two-story houses (more descent layers = more compounding opportunity
+    for the open-gate 3x3 dilation) at the same 3-block gap as S13."""
+    S = Scene("S16_tall_close_neighbors")
+    terrain(S, 0, 60, 0, 60, 4)
+
+    def tall_vhouse(x0, z0, sx, sz, ys, wall, floor, group, door):
+        base, wtop = ys + 1, ys + 8  # two stories tall
+        xm = x0 + sx // 2
+        dz = z0
+        door_cells = {(xm, base + 1, dz), (xm, base + 2, dz)}
+        corners = {(x0, z0), (x0 + sx - 1, z0), (x0, z0 + sz - 1), (x0 + sx - 1, z0 + sz - 1)}
+        for x in range(x0, x0 + sx):
+            for z in range(z0, z0 + sz):
+                edge = x in (x0, x0 + sx - 1) or z in (z0, z0 + sz - 1)
+                if not edge:
+                    S.set(x, base, z, floor, group)
+                    S.set(x, base + 4, z, floor, group)
+                    continue
+                mat = "oak_log" if (x, z) in corners else wall
+                for y in range(base, wtop + 1):
+                    if (x, y, z) not in door_cells:
+                        S.set(x, y, z, mat, group)
+        for x in range(x0 - 1, x0 + sx + 1):
+            for z in range(z0 - 1, z0 + sz + 1):
+                S.set(x, wtop + 1, z, "oak_stairs", group)
+        for x in range(x0 + 1, x0 + sx - 1):
+            for z in range(z0 + 1, z0 + sz - 1):
+                S.set(x, wtop + 2, z, "oak_stairs", group)
+        S.set(xm, base + 1, dz, "oak_door", group)
+
+    tall_vhouse(10, 20, 7, 7, 4, "oak_planks", "oak_planks", "houseA", door="south")
+    tall_vhouse(20, 20, 7, 7, 4, "cobblestone", "cobblestone", "houseB", door="south")
+    S.separate.append(("houseA", "houseB"))
+    return S
+
+
+def s17():
+    """A path on gently BUMPY terrain (alternating +-1 Y every few tiles,
+    not a monotonic slope) -- same-Y BFS can't bridge a path segment to its
+    neighbor across a bump, so each little plateau seeds its OWN component;
+    tests whether the overlap merge reliably reunites them into one path or
+    leaves it fragmented into many separately-colored pieces (the 'path looks
+    speckled/like grass' symptom)."""
+    S = Scene("S17_bumpy_path_fragmentation")
+    terrain(S, 0, 44, 0, 44, 4)
+
+    def bump_y(x):
+        return 4 + [0, 0, 1, 1, 0, 0, 1, 1, 1, 0][x % 10]
+
+    for x in range(4, 40):
+        y = bump_y(x)
+        S.set(x, y, 20, "dirt_path", "path")
+        S.set(x, y, 21, "dirt_path", "path")
+    return S
+
+
+def s19():
+    """Same two houses as S13 (1-block real gap between overhangs, no
+    connecting material), but the ground DIPS into a shallow depression right
+    in that gap -- extending how many layers the open-gate descent keeps
+    dilating before it hits a stop condition. Tests whether an uneven-terrain
+    gap (vs. S13's flat one) gives the per-layer 3x3 dilation enough extra
+    compounding room to actually bridge a 1-block real gap."""
+    S = Scene("S19_close_neighbors_terrain_dip")
+    for x in range(0, 60):
+        for z in range(0, 60):
+            ys = 4
+            if 17 <= x <= 19:
+                ys = 1  # a 3-block-deep dip spanning ONLY the gap between the
+                        # houses (x=17..19 sits strictly between the wall
+                        # footprints at x=10..16 and x=20..26, so neither
+                        # house's own foundation is undercut)
+            S.set(x, ys, z, "grass_block")
+            S.set(x, ys - 1, z, "dirt")
+            S.set(x, ys - 2, z, "dirt")
+            S.set(x, ys - 3, z, "stone")
+            S.set(x, ys - 4, z, "stone")
+    vhouse(S, 10, 20, 7, 7, 4, "oak_planks", "oak_planks", "houseA", door="south")
+    vhouse(S, 20, 20, 7, 7, 4, "cobblestone", "cobblestone", "houseB", door="south")
+    S.separate.append(("houseA", "houseB"))
+    return S
+
+
+def s18():
+    """A wall-mounted torch (facing=east, so its support is the wall to its
+    WEST) sits beside a natural decoy block that is face-adjacent to the torch
+    on the SOUTH side, not the west -- a real attachment. The old 'any of the
+    6 neighbours is mounted' cast-out rule kept any adjacent natural block
+    regardless of which side the torch actually attaches to; reading the
+    facing state should now reject the south decoy (cast out, not part of the
+    building) while a torch standing directly on a decoy (no facing -> default
+    'below') still correctly keeps the block underneath it."""
+    S = Scene("S18_facing_aware_attachment")
+    terrain(S, 0, 44, 0, 44, 4)
+    house(S, 16, 20, 9, 8, 4, "oak_planks", "oak_planks", "house", door="south")
+    # wall torch on the east exterior face (wall at x=24), support is west
+    S.set(25, 6, 22, "wall_torch", "house", props="facing=east")
+    # decoy: south-adjacent to the torch, NOT the attachment side -- must be
+    # rejected (cast out), so it must NOT be tagged with the "house" group
+    S.set(25, 6, 23, "dirt")
+    # standing torch on top of a lone decoy block near the wall -- default
+    # attachment (below) must still keep the block directly underneath
+    S.set(26, 5, 22, "dirt", "keptdecoy")
+    S.set(26, 6, 22, "torch", "keptdecoy")
+    return S
+
+
+def s20():
+    """Two houses with a clean 2-air-column gap on an airy ridge (void all
+    around keeps the density gate open the whole way down). A descending
+    diagonal 'bridge' sits in the gap: one unnatural block off house A's roof
+    edge and one NATURAL dirt block a step below it. The open-gate 3x3 dilation
+    walks the chain (BFS grabs the cobble, dilation absorbs the dirt, dilation
+    off the dirt lands on house B's wall), fusing both houses into one raw
+    structure. Cast-out then strips the natural dirt link -- so the merged
+    building is two disconnected islands separated by pure air, exactly the
+    real-world 'two houses, one color, nothing between them' render. The
+    post-merge connectivity split must re-separate them."""
+    S = Scene("S20_castout_bridge_islands")
+    S.max_leaks = 1  # the unnatural bridge block itself stays with house A
+    for x in range(6, 31):
+        for z in range(18, 29):
+            S.set(x, 8, z, "grass_block")
+            S.set(x, 7, z, "dirt")
+            S.set(x, 6, z, "dirt")
+            S.set(x, 5, z, "stone")
+            S.set(x, 4, z, "stone")
+    house(S, 10, 20, 7, 7, 8, "oak_planks", "oak_planks", "houseA", door="south")
+    house(S, 19, 20, 7, 7, 8, "cobblestone", "cobblestone", "houseB", door="south")
+    S.set(17, 13, 23, "cobblestone")
+    S.set(18, 12, 23, "dirt")
+    S.separate.append(("houseA", "houseB"))
+    return S
+
+
+SCENARIOS = [s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14, s15, s16, s17, s18, s19, s20]
 
 
 # ── world file IO ──────────────────────────────────────────────────────────────
@@ -377,21 +562,30 @@ def dec_coord(raw):
 
 def write_world(S, workdir: Path):
     stem = workdir / S.name
+    prop_ids = {}  # "key=val,..." string -> propID (0 reserved for none)
     with gzip.open(f"{stem}.world", "wb") as f:
         f.write(f"id/prop bytes: {ID_BYTES}\n".encode())
         f.write(f"x coord bytes: {COORD_BYTES}\n".encode())
         f.write(f"y coord bytes: {COORD_BYTES}\n".encode())
         f.write(f"z coord bytes: {COORD_BYTES}\n".encode())
         for (x, y, z), name in S.blocks.items():
+            props = S.props.get((x, y, z))
+            if props is None:
+                propID = 0
+            else:
+                propID = prop_ids.setdefault(props, len(prop_ids) + 1)
             f.write(BLOCK_IDS[name].to_bytes(ID_BYTES, "little"))
-            f.write((0).to_bytes(ID_BYTES, "little"))
+            f.write(propID.to_bytes(ID_BYTES, "little"))
             f.write(enc_coord(x).to_bytes(COORD_BYTES, "little"))
             f.write(enc_coord(y).to_bytes(COORD_BYTES, "little"))
             f.write(enc_coord(z).to_bytes(COORD_BYTES, "little"))
     with open(f"{stem}.blockIds", "w") as f:
         for name, bid in BLOCK_IDS.items():
             f.write(f"{bid}={name}\n")
-    return f"{stem}.world", f"{stem}.blockIds"
+    with open(f"{stem}.blockProperties", "w") as f:
+        for props, propID in prop_ids.items():
+            f.write(f"{propID}={props}\n")
+    return f"{stem}.world", f"{stem}.blockIds", f"{stem}.blockProperties"
 
 
 def read_markers(world_path, ids_path):
@@ -492,7 +686,11 @@ def evaluate(S, markers):
 
     grouped = set().union(*S.groups.values()) if S.groups else set()
     leaks = {c: p for c, p in markers.items() if c not in grouped}
-    lines.append(f"  absorbed non-group blocks marked as building: {len(leaks)}")
+    leakline = f"  absorbed non-group blocks marked as building: {len(leaks)}"
+    if len(leaks) > S.max_leaks:
+        ok = False
+        leakline += f"  [FAIL: > {S.max_leaks} tolerated]"
+    lines.append(leakline)
     return ok, lines
 
 
@@ -513,8 +711,8 @@ def main():
         S = make()
         if args.only and args.only.lower() not in S.name.lower():
             continue
-        world, ids = write_world(S, workdir)
-        r = subprocess.run([exe], input=f"{world}\n{ids}\noverworld\n",
+        world, ids, props = write_world(S, workdir)
+        r = subprocess.run([exe], input=f"{world}\n{ids}\n{props}\noverworld\n",
                            capture_output=True, text=True, timeout=300)
         if r.returncode != 0:
             print(f"== {S.name}: exe FAILED (exit {r.returncode})\n{r.stdout}\n{r.stderr}")
