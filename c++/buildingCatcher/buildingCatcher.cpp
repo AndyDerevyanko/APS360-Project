@@ -933,6 +933,59 @@ int main()
             rootOf[b] = r;
     }
 
+    // ── connectivity split ─────────────────────────────────────────────────────
+    // Cast-out strips the terrain a wandering hillside search used as its bridge,
+    // so a merged building can end up as several disconnected islands (two houses
+    // fused through since-removed ground, rendered with pure air between them).
+    // Re-split every building into its real 26-connected components so only
+    // blocks that actually touch share a colour. 26 rather than 6 so stair steps
+    // and diagonal roof lines don't over-split.
+    {
+        std::unordered_map<int, int> splitId;
+        int nextId = 0, splitBuildings = 0;
+        std::unordered_map<int, std::vector<int>> byRoot;
+        for (auto &kv : rootOf)
+            byRoot[kv.second].push_back(kv.first);
+        std::vector<int> stack;
+        for (auto &rk : byRoot)
+        {
+            int islands = 0;
+            for (int b0 : rk.second)
+            {
+                if (splitId.count(b0)) continue;
+                islands++;
+                splitId[b0] = nextId;
+                stack.assign(1, b0);
+                while (!stack.empty())
+                {
+                    int b = stack.back();
+                    stack.pop_back();
+                    for (int dx = -1; dx <= 1; dx++)
+                        for (int dy = -1; dy <= 1; dy++)
+                            for (int dz = -1; dz <= 1; dz++)
+                            {
+                                if (!dx && !dy && !dz) continue;
+                                auto it = idx.find(Key{pos[b].x + dx, pos[b].y + dy, pos[b].z + dz});
+                                if (it == idx.end()) continue;
+                                int nb = it->second;
+                                auto rit = rootOf.find(nb);
+                                if (rit == rootOf.end() || rit->second != rk.first) continue;
+                                if (splitId.count(nb)) continue;
+                                splitId[nb] = nextId;
+                                stack.push_back(nb);
+                            }
+                }
+                nextId++;
+            }
+            if (islands > 1) splitBuildings++;
+        }
+        for (auto &kv : rootOf)
+            kv.second = splitId[kv.first];
+        std::cout << "Connectivity split: " << splitBuildings
+                  << " buildings were disconnected islands, split into "
+                  << nextId << " total buildings" << std::endl;
+    }
+
     // ── discard tiny single-block-type buildings (size <= 5) ──────────────────
     // Runs AFTER the overlap merge so a stray block that shares into a real build
     // has already joined it; whatever is still tiny AND uniform here is noise
