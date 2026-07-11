@@ -258,7 +258,7 @@ def base_color(name):
     if name == "podzol":
         return "#5a4226", "#5d4a2e"
     if name in ("dirt_path", "grass_path"):
-        return "#9c8158", "#8a9a55"
+        return "#9c8158", "#c8a95c"
 
     # dyed categories
     if (
