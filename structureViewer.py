@@ -460,12 +460,12 @@ def make_structure(comp_id, blocks):
     other_blocks = [b for b in blocks if b["s"] != "cube" or _is_texturable_wood(b["n"])]
     occupied = {(b["x"], b["y"], b["z"]) for b in cube_blocks}
 
-    # color hex -> (positions, normals), both flat float lists, 3 per vertex
+    # color hex -> (positions, normals, uvs), all flat float lists
     buckets = {}
 
     def bucket(color):
         if color not in buckets:
-            buckets[color] = ([], [])
+            buckets[color] = ([], [], [])
         return buckets[color]
 
     for b in cube_blocks:
@@ -475,15 +475,24 @@ def make_structure(comp_id, blocks):
             if (x + nx, y + ny, z + nz) in occupied:
                 continue  # face touches another cube in this structure — hidden
             face_color = b["t"] if (b.get("t") and (nx, ny, nz) == (0, 1, 0)) else side_color
-            pos, nrm = bucket(face_color)
+            pos, nrm, uv = bucket(face_color)
             verts = [(x + cx, y + cy, z + cz) for cx, cy, cz in corners]
-            # two triangles per quad (0,1,2) and (0,2,3); normal is identical per vertex
+            # two triangles per quad (0,1,2) and (0,2,3); normal is identical per vertex.
+            # UV uses the two world-space axes the face doesn't point along, so a
+            # repeating texture tiles seamlessly across a merged wall of same-color
+            # blocks instead of resetting per block.
             for tri in ((verts[0], verts[1], verts[2]), (verts[0], verts[2], verts[3])):
                 for vx, vy, vz in tri:
                     pos.extend((vx, vy, vz))
                     nrm.extend((nx, ny, nz))
+                    if nx != 0:
+                        uv.extend((vz, vy))
+                    elif ny != 0:
+                        uv.extend((vx, vz))
+                    else:
+                        uv.extend((vx, vy))
 
-    cube_meshes = [{"color": color, "pos": pos, "nrm": nrm} for color, (pos, nrm) in buckets.items()]
+    cube_meshes = [{"color": color, "pos": pos, "nrm": nrm, "uv": uv} for color, (pos, nrm, uv) in buckets.items()]
 
     return {
         "id": comp_id,

@@ -61,15 +61,17 @@ const geomCache = new Map();
 const matCache = new Map();
 
 function getMaterial(hex, glow) {
-  const key = hex + (glow ? ':glow' : '');
-  let m = matCache.get(key);
-  if (!m) {
-    m = glow
-      ? new THREE.MeshBasicMaterial({ color: hex })
-      : new THREE.MeshLambertMaterial({ color: hex, side: THREE.DoubleSide });
-    matCache.set(key, m);
+  if (glow) {
+    const key = hex + ':glow';
+    let m = matCache.get(key);
+    if (!m) { m = new THREE.MeshBasicMaterial({ color: hex }); matCache.set(key, m); }
+    return m;
   }
-  return m;
+  // every flat-colored block (stone, dirt, wool, ...) gets a subtly speckled
+  // texture instead of a perfectly flat fill — a flat color reads as one
+  // undifferentiated blob when many blocks of a similar hue sit side by side,
+  // which was the "can't tell the rocks apart" complaint.
+  return getTexturedMaterial('speckle', hex);
 }
 
 // ── procedural textures ─────────────────────────────────────────────────────
@@ -106,7 +108,27 @@ function makeCanvasTexture(draw, size) {
   const tex = new THREE.CanvasTexture(canvas);
   tex.magFilter = THREE.NearestFilter;
   tex.minFilter = THREE.NearestFilter;
+  // merged multi-block wall meshes carry world-space UVs (see make_structure
+  // in structureViewer.py) that run well past 0..1, so the tile must repeat
+  // rather than clamp/smear across the whole wall.
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
   return tex;
+}
+
+function speckleTexture(hex) {
+  const rgb = hexToRgb(hex);
+  return makeCanvasTexture((ctx, size) => {
+    ctx.fillStyle = shade(rgb, 1.0);
+    ctx.fillRect(0, 0, size, size);
+    for (let i = 0; i < size * size * 0.35; i++) {
+      const px = Math.floor(Math.random() * size);
+      const py = Math.floor(Math.random() * size);
+      const w = 1 + Math.floor(Math.random() * 2);
+      ctx.fillStyle = shade(rgb, 0.78 + Math.random() * 0.44);
+      ctx.fillRect(px, py, w, w);
+    }
+  });
 }
 
 function plankTexture(hex) {
@@ -188,7 +210,8 @@ function getTexturedMaterial(kind, hex) {
     if (kind === 'plank') tex = plankTexture(hex);
     else if (kind === 'logSide') tex = logSideTexture(hex);
     else if (kind === 'logEnd') tex = logEndTexture(hex);
-    else tex = railTexture();
+    else if (kind === 'rail') tex = railTexture();
+    else tex = speckleTexture(hex);
     m = new THREE.MeshLambertMaterial({ map: tex, color: 0xffffff, side: THREE.DoubleSide });
     matCache.set(key, m);
   }
@@ -574,6 +597,7 @@ function loadStructure(i) {
     const geom = new THREE.BufferGeometry();
     geom.setAttribute('position', new THREE.Float32BufferAttribute(cm.pos, 3));
     geom.setAttribute('normal', new THREE.Float32BufferAttribute(cm.nrm, 3));
+    geom.setAttribute('uv', new THREE.Float32BufferAttribute(cm.uv, 2));
     const mesh = new THREE.Mesh(geom, getMaterial(cm.color));
     mesh.userData.ownGeometry = true;
     group.add(mesh);
