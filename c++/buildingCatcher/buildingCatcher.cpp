@@ -877,7 +877,7 @@ int main()
 
         // per overlapping pair (lo, hi): how many shared blocks each side took
         // out of the other's space
-        struct Taken { long lo = 0, hi = 0; };
+        struct Taken { long lo = 0, hi = 0; int sampleBlock = -1; };
         std::unordered_map<uint64_t, Taken> pairTaken;
         auto packPair = [](int a, int b) {
             if (a > b) std::swap(a, b);
@@ -895,6 +895,7 @@ int main()
                     int lo = std::min(own[i], own[j]), hi = std::max(own[i], own[j]);
                     if (comp[b] == lo) t.hi++;      // hi reached into lo's space
                     else if (comp[b] == hi) t.lo++; // lo reached into hi's space
+                    t.sampleBlock = b;
                 }
         }
 
@@ -913,6 +914,10 @@ int main()
             {
                 par[rl] = rw;
                 unions++;
+                Key p = pos[kv.second.sampleBlock];
+                std::cout << "  merge pair (comp " << lo << " + comp " << hi
+                           << "): " << (kv.second.lo + kv.second.hi) << " shared, e.g. block at ("
+                           << p.x << ", " << p.y << ", " << p.z << ")" << std::endl;
             }
         }
         std::cout << "Overlap merge: " << alsoIn.size() << " shared blocks united "
