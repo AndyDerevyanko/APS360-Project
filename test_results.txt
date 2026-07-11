@@ -20,10 +20,15 @@ VALIDATION
 =======================================================
   buildingCatcher.exe ...
 Please enter world file name + extension (ex. myworld_trees.world): Please enter world block ID list + extension (ex. myworld_trees.blockIds): Please enter dimension (overworld/nether/end): Loaded 3410005 blocks  (dimension: overworld)
-Search found 168 raw building components
-Discarded 35 pure sandstone/terracotta components
-After merge: 31 buildings
-Marking 80850 building blocks
+Search found 320 raw building components
+Air-density gate restricted 564 descents to straight-down
+Rewound 9 gate closures shorter than 3 layers
+Cast out 66251 absorbed terrain blocks
+Discarded 91 pure sandstone/terracotta components
+Overlap merge: 937 shared blocks united 55 structure pairs
+Discarded 66 tiny single-block-type components (<=5 blocks)
+After merge: 108 buildings
+Marking 6421 building blocks
 Building data written to C:\projects\Minecraft-Tools\TEST_medium_hard_trees_buildings.world
 
   renderer.py  (buildings) ...
