@@ -338,11 +338,6 @@ int main()
     // is committed as real ground and the gate latches shut for the rest of that
     // building (so a basement drilling past a cave can't reopen and eat the cave).
     constexpr int    REWIND_MAX    = 2;
-    // Components this small (a lone torch, a rail) pick a best merge partner even
-    // without a shared block type, and skirt clusters this small stay with their
-    // parent. Matches the tiny-discard threshold so nothing genuinely attached
-    // gets discarded as noise.
-    constexpr int    ATTACH_MAX_SIZE = 5;
 
     // Sample the air density of the fixed window around (cx,cz) on plane py,
     // excluding the cells the 3x3 descent would itself claim (hypo). Returns true
@@ -367,17 +362,18 @@ int main()
     };
 
     const int dirs6[6][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
-    const int dirs18[18][3] = {
-        {1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1},
-        {1, 1, 0}, {1, -1, 0}, {-1, 1, 0}, {-1, -1, 0},
-        {1, 0, 1}, {1, 0, -1}, {-1, 0, 1}, {-1, 0, -1},
-        {0, 1, 1}, {0, 1, -1}, {0, -1, 1}, {0, -1, -1},
-    };
 
     int groundGated = 0;  // descents the gate forced to straight-down (debug)
     int blipRewinds = 0;  // short gate closures undone by the rewind (debug)
     int castOut = 0;      // absorbed terrain naturals stripped back out (debug)
     int compCount = 0;
+    // Claimed blocks are removed from the SEED pool but stay traversable by later
+    // searches, so structures can share blocks (resolved by the overlap merge).
+    // comp[] holds a block's FIRST claimer (its "space" owner); stamp[] marks
+    // membership in the search currently running; structBlocks keeps every
+    // structure's full member list.
+    std::vector<int> stamp(n, -1);
+    std::vector<std::vector<int>> structBlocks;
     for (int oi = 0; oi < n; oi++)
     {
         int start = order[oi];
@@ -397,10 +393,14 @@ int main()
         active.push_back(pos[start]);
         bool layerHadAir = false; // air seen in the footprint that produced `active`
 
-        // zenith gate: a seed sitting in packed terrain starts ground-restricted
-        // (no plane BFS), mirroring the per-descent gate below.
+        // zenith check: packed terrain around the seed means we start at/near
+        // ground level, so the gate opens closed and the DESCENT drills. The
+        // seed's own layer still BFS-spreads: a ground-level structure (a carved
+        // path, an interior floor) must be walkable in full from its first free
+        // seed, re-traversing blocks other structures already claimed.
         std::unordered_set<Key, KeyHash> seedHypo{pos[start]};
-        bool bfsAllowed = regionIsOpen(pos[start].x, pos[start].z, pos[start].y, seedHypo);
+        bool zenithOpen = regionIsOpen(pos[start].x, pos[start].z, pos[start].y, seedHypo);
+        bool bfsAllowed = true;
 
         // Gate-closure bookkeeping. The first closed evaluation checkpoints the
         // current layer; a closure that reopens within REWIND_MAX layers is a blip
@@ -413,7 +413,7 @@ int main()
         std::vector<Key> cpLayer;
         size_t cpMark = 0;
         bool cpZenith = false;
-        if (!bfsAllowed)
+        if (!zenithOpen)
         {
             closedStreak = 1;
             cpLevel = level;
@@ -444,18 +444,18 @@ int main()
                 auto it = idx.find(k);
                 if (it == idx.end()) continue;
                 int b = it->second;
-                if (comp[b] == -1)
+                if (stamp[b] != compId)
                 {
-                    comp[b] = compId;
+                    stamp[b] = compId;
+                    if (comp[b] == -1) comp[b] = compId; // first claimer owns the space
                     claimed.push_back(b);
                     layer.push_back(k);
                     if (!isNat[b]) stack.push_back(k); // seed for same-plane growth
                 }
-                else if (comp[b] == compId)
+                else
                 {
                     layer.push_back(k);
                 }
-                // claimed by another building → leave it for the merge step
             }
 
             // Plane BFS only when the gate says this layer is "open" air. When the
@@ -472,9 +472,10 @@ int main()
                         auto i2 = idx.find(nb);
                         if (i2 == idx.end()) continue;
                         int bb = i2->second;
-                        if (!isNat[bb] && comp[bb] == -1)
+                        if (!isNat[bb] && stamp[bb] != compId)
                         {
-                            comp[bb] = compId;
+                            stamp[bb] = compId;
+                            if (comp[bb] == -1) comp[bb] = compId;
                             claimed.push_back(bb);
                             layer.push_back(nb);
                             stack.push_back(nb);
@@ -534,7 +535,10 @@ int main()
                     // those layers with the gate forced open (full spread + BFS)
                     blipRewinds++;
                     for (size_t q = cpMark; q < claimed.size(); q++)
-                        comp[claimed[q]] = -1;
+                    {
+                        stamp[claimed[q]] = -1;
+                        if (comp[claimed[q]] == compId) comp[claimed[q]] = -1;
+                    }
                     claimed.resize(cpMark);
                     forcedOpen = closedStreak - 1;
                     closedStreak = 0;
@@ -650,16 +654,22 @@ int main()
                         auto it = idx.find(Key{x + d[0], lv.first + d[1], z + d[2]});
                         if (it == idx.end()) continue;
                         int nb = it->second;
-                        if (comp[nb] == compId && !isNat[nb] && mountedIDs.count(btype[nb])) { bound = true; break; }
+                        if (stamp[nb] == compId && !isNat[nb] && mountedIDs.count(btype[nb])) { bound = true; break; }
                     }
                     if (!bound)
                     {
-                        comp[b] = -1;
+                        stamp[b] = -1;
+                        if (comp[b] == compId) comp[b] = -1;
                         castOut++;
                     }
                 }
             }
         }
+
+        claimed.erase(std::remove_if(claimed.begin(), claimed.end(),
+                                     [&](int b) { return stamp[b] != compId; }),
+                      claimed.end());
+        structBlocks.push_back(std::move(claimed));
     }
 
     std::cout << "Search found " << compCount << " raw building components" << std::endl;
@@ -668,605 +678,119 @@ int main()
     std::cout << "Cast out " << castOut << " absorbed terrain blocks" << std::endl;
 
     // ── discard pure sandstone / terracotta terrain ───────────────────────────
-    // A component whose unnatural blocks are all a single discardable type (one
+    // A structure whose unnatural blocks are all a single discardable type (one
     // kind of sandstone or terracotta) is natural desert/badlands terrain, not a
-    // build — unclaim it. Absorbed natural blocks don't count toward uniformity.
+    // build — drop it. Absorbed natural blocks don't count toward uniformity.
     {
-        std::vector<int> uType(compCount, -2);  // -2 = unseen, -3 = mixed
-        std::vector<char> hasUnnat(compCount, 0);
-        for (int i = 0; i < n; i++)
-        {
-            if (comp[i] < 0 || isNat[i]) continue;
-            int c = comp[i];
-            hasUnnat[c] = 1;
-            if (uType[c] == -2) uType[c] = btype[i];
-            else if (uType[c] != btype[i]) uType[c] = -3;
-        }
-
-        std::vector<char> discardComp(compCount, 0);
         int discarded = 0;
         for (int c = 0; c < compCount; c++)
-            if (hasUnnat[c] && uType[c] >= 0 && discardableIDs.count(uType[c]))
+        {
+            int uType = -2; // -2 = unseen, -3 = mixed
+            for (int b : structBlocks[c])
             {
-                discardComp[c] = 1;
+                if (isNat[b]) continue;
+                if (uType == -2) uType = btype[b];
+                else if (uType != btype[b]) { uType = -3; break; }
+            }
+            if (uType >= 0 && discardableIDs.count(uType))
+            {
+                structBlocks[c].clear();
                 discarded++;
             }
-
-        if (discarded)
-            for (int i = 0; i < n; i++)
-                if (comp[i] >= 0 && discardComp[comp[i]])
-                    comp[i] = -1;
-
+        }
         std::cout << "Discarded " << discarded << " pure sandstone/terracotta components" << std::endl;
     }
 
-    // ── foundation transfer: bases follow the building standing on them ───────
-    // The plane BFS at wall-base level can claim the base ring of a NEIGHBOURING
-    // building (reached through a road laid between them). A non-mounted unnatural
-    // block directly under a same-component COLUMN of at least two blocks — a wall
-    // descending into it — is that component's footing: hand it over. The column
-    // requirement matters: a lone fragment resting on top (a detached roof row from
-    // a drill-fragmented search) must not peel whole wall columns into itself.
-    // Repeats until stable so multi-layer bases propagate downward.
-    {
-        int transferred = 0;
-        bool changed = true;
-        while (changed)
-        {
-            changed = false;
-            for (int i = 0; i < n; i++)
-            {
-                if (comp[i] < 0 || isNat[i] || mountedIDs.count(btype[i])) continue;
-                auto it = idx.find(Key{pos[i].x, pos[i].y + 1, pos[i].z});
-                if (it == idx.end()) continue;
-                int a = it->second;
-                if (comp[a] < 0 || isNat[a] || mountedIDs.count(btype[a])) continue;
-                if (comp[a] == comp[i]) continue;
-                auto up = idx.find(Key{pos[i].x, pos[i].y + 2, pos[i].z});
-                if (up == idx.end()) continue;
-                int u = up->second;
-                if (comp[u] != comp[a] || isNat[u] || mountedIDs.count(btype[u])) continue;
-                comp[i] = comp[a];
-                transferred++;
-                changed = true;
-            }
-        }
-        std::cout << "Foundation transfer moved " << transferred
-                  << " base blocks under a neighbouring building" << std::endl;
-    }
-
-    // ── skirt split: peel ground-hugging sheets (roads) off buildings ──────────
-    // A surface-laid road sits where the gate is still open, so the plane BFS
-    // absorbs it into the house DURING the search — no merge rule can undo that.
-    // Fix it geometrically, at EVERY height (a hillside path is absorbed at many
-    // Y levels, so no ground-level zone is safe): a non-mounted unnatural block
-    // RESTING ON TERRAIN and carrying at most PILLAR_MAX contiguous same-component
-    // blocks is sheet material — unless it is ROOFED. A floor cell sits under its
-    // building's ceiling; a road cell sits under open sky. Roofed cells stay as
-    // floor (transferring to the roofing component if a different search claimed
-    // them first); the rest is skirt. 18-connected skirt clusters bigger than
-    // ATTACH_MAX_SIZE but smaller than the whole component split off as their own
-    // component, divorced from the parent so the merge cannot reunite them.
-    std::vector<std::pair<int, int>> divorced;
-    {
-        const int searchComps = compCount;
-        constexpr int PILLAR_MAX = 2; // lamp posts and fences ride along with the sheet
-        constexpr int COVER_MAX = 16; // how far up to look for a roof over a floor cell
-
-        auto isLoad = [&](int b) { return comp[b] >= 0 && !isNat[b] && !mountedIDs.count(btype[b]); };
-
-        std::vector<char> cand(n, 0);
-        std::vector<char> riderFlag(n, 0);
-        std::unordered_map<int, std::vector<int>> riderOf;
-        std::vector<int> candList;
-        for (int i = 0; i < n; i++)
-        {
-            if (!isLoad(i)) continue;
-            int c = comp[i];
-            auto below = idx.find(Key{pos[i].x, pos[i].y - 1, pos[i].z});
-            if (below == idx.end() || !isNat[below->second])
-                continue; // sheets rest on terrain — a roof row over air (whose
-                          // fragmented search committed a bogus high ground) or an
-                          // elevated floor is never skirt, and the bottom cell of a
-                          // stacked pillar is the one that drives
-            std::vector<int> stack;
-            bool tall = false;
-            for (int dy = 1;; dy++)
-            {
-                auto it = idx.find(Key{pos[i].x, pos[i].y + dy, pos[i].z});
-                if (it == idx.end()) break;
-                int a = it->second;
-                if (!isLoad(a) || comp[a] != c) break;
-                stack.push_back(a);
-                if ((int)stack.size() > PILLAR_MAX) { tall = true; break; }
-            }
-            if (tall) continue; // a wall column — load-bearing, never sheet
-            cand[i] = 1;
-            candList.push_back(i);
-            if (!stack.empty())
-            {
-                for (int r : stack) riderFlag[r] = 1;
-                riderOf[i] = std::move(stack);
-            }
-        }
-
-        // roofed = floor, open sky = sheet. Scan straight up (past this cell's own
-        // riders and past mounted blocks like doors and torches) for the nearest
-        // solid block: a claimed unnatural block there is a ceiling and the cell
-        // is FLOOR; a natural block is a terrain overhang, not a roof, and anything
-        // else leaves the cell under open sky — sheet material.
-        std::vector<char> finalSkirt(n, 0);
-        std::vector<int> floorCells;
-        std::unordered_map<int, int> ceilCompOf;
-        for (int i : candList)
-        {
-            int fromDy = 1;
-            auto rid = riderOf.find(i);
-            if (rid != riderOf.end()) fromDy += (int)rid->second.size();
-            int ceilComp = -1;
-            for (int dy = fromDy; dy <= COVER_MAX; dy++)
-            {
-                auto it = idx.find(Key{pos[i].x, pos[i].y + dy, pos[i].z});
-                if (it == idx.end()) continue;
-                int a = it->second;
-                if (isNat[a]) break;
-                if (mountedIDs.count(btype[a])) continue;
-                if (comp[a] >= 0) ceilComp = comp[a];
-                break;
-            }
-            if (ceilComp < 0)
-                finalSkirt[i] = 1;
-            else
-            {
-                ceilCompOf[i] = ceilComp;
-                floorCells.push_back(i);
-            }
-        }
-
-        // a floor cell must end up in a component it physically touches, or the
-        // connectivity relabel below would strand it (the ceiling is usually
-        // several air blocks up): adopt the component of an adjacent load block
-        // on its own layer — the wall/base ring beside it — waving inward across
-        // the floor to a fixpoint. The ceiling component is only a fallback.
-        int keptFloor = 0, transferredFloor = 0;
-        {
-            const int dirs4[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-            std::vector<char> assigned(n, 0);
-            auto settle = [&](int i, int c) {
-                assigned[i] = 1;
-                if (comp[i] == c) { keptFloor++; return; }
-                comp[i] = c;
-                auto rid = riderOf.find(i);
-                if (rid != riderOf.end())
-                    for (int r : rid->second) comp[r] = c;
-                transferredFloor++;
-            };
-            bool ch = true;
-            while (ch)
-            {
-                ch = false;
-                for (int i : floorCells)
-                {
-                    if (assigned[i]) continue;
-                    for (auto &d : dirs4)
-                    {
-                        auto it = idx.find(Key{pos[i].x + d[0], pos[i].y, pos[i].z + d[1]});
-                        if (it == idx.end()) continue;
-                        int nb = it->second;
-                        if (!isLoad(nb) || finalSkirt[nb] || riderFlag[nb]) continue;
-                        if (cand[nb] && !assigned[nb]) continue;
-                        settle(i, comp[nb]);
-                        ch = true;
-                        break;
-                    }
-                }
-            }
-            for (int i : floorCells)
-                if (!assigned[i])
-                    settle(i, ceilCompOf[i]);
-        }
-
-        std::vector<int> nmCount(searchComps, 0);
-        for (int i = 0; i < n; i++)
-            if (comp[i] >= 0 && comp[i] < searchComps && !isNat[i] && !mountedIDs.count(btype[i]))
-                nmCount[comp[i]]++;
-
-        int splitSheets = 0, splitBlocks = 0;
-        std::vector<char> visited(n, 0);
-        for (int i : candList)
-        {
-            if (!finalSkirt[i] || visited[i]) continue;
-            int c = comp[i];
-            std::vector<int> cluster;
-            std::vector<int> stk{i};
-            visited[i] = 1;
-            while (!stk.empty())
-            {
-                int b = stk.back();
-                stk.pop_back();
-                cluster.push_back(b);
-                for (auto &d : dirs18)
-                {
-                    auto it = idx.find(Key{pos[b].x + d[0], pos[b].y + d[1], pos[b].z + d[2]});
-                    if (it == idx.end()) continue;
-                    int nb = it->second;
-                    if (!visited[nb] && finalSkirt[nb] && comp[nb] == c)
-                    {
-                        visited[nb] = 1;
-                        stk.push_back(nb);
-                    }
-                }
-            }
-            // a cluster that IS the whole component (a free-standing road) has
-            // nothing to split from
-            if ((int)cluster.size() >= nmCount[c])
-                continue;
-            if ((int)cluster.size() <= ATTACH_MAX_SIZE)
-            {
-                // tiny pads stay with the house — unless a foreign component's load
-                // block touches the cluster (a road running past a doorstep stub):
-                // then it is road material and must be free to join that road later
-                bool foreign = false;
-                for (int b : cluster)
-                {
-                    for (auto &d : dirs18)
-                    {
-                        auto it = idx.find(Key{pos[b].x + d[0], pos[b].y + d[1], pos[b].z + d[2]});
-                        if (it == idx.end()) continue;
-                        int nb = it->second;
-                        if (isLoad(nb) && comp[nb] != c) { foreign = true; break; }
-                    }
-                    if (foreign) break;
-                }
-                if (!foreign) continue;
-            }
-            int nc = compCount++;
-            divorced.push_back({c, nc});
-            splitSheets++;
-            for (int b : cluster)
-            {
-                comp[b] = nc;
-                splitBlocks++;
-                auto rid = riderOf.find(b);
-                if (rid != riderOf.end())
-                    for (int r : rid->second) { comp[r] = nc; splitBlocks++; }
-            }
-        }
-
-        // torches/rails/signs follow the block they are mounted on when it changed hands
-        int remounted = 0;
-        for (int i = 0; i < n; i++)
-        {
-            if (comp[i] < 0 || isNat[i] || !mountedIDs.count(btype[i])) continue;
-            auto below = idx.find(Key{pos[i].x, pos[i].y - 1, pos[i].z});
-            if (below != idx.end() && !isNat[below->second] && comp[below->second] >= 0 &&
-                comp[below->second] != comp[i])
-            {
-                comp[i] = comp[below->second];
-                remounted++;
-                continue;
-            }
-            for (auto &d : dirs6)
-            {
-                auto it = idx.find(Key{pos[i].x + d[0], pos[i].y + d[1], pos[i].z + d[2]});
-                if (it == idx.end()) continue;
-                int nb = it->second;
-                if (!isNat[nb] && comp[nb] >= searchComps && comp[nb] != comp[i])
-                {
-                    comp[i] = comp[nb];
-                    remounted++;
-                    break;
-                }
-            }
-        }
-
-        std::cout << "Skirt: kept " << keptFloor << " roofed floor cells, transferred " << transferredFloor
-                  << " to their roofing building" << std::endl;
-        std::cout << "Skirt split " << splitSheets << " ground sheets (" << splitBlocks
-                  << " blocks) off their parents; remounted " << remounted << " mounted blocks" << std::endl;
-    }
-
-    // ── connectivity relabel: one component id per connected island ────────────
-    // The cast-out and skirt passes remove the very blocks (consumed terrain, an
-    // absorbed path) that CONNECTED distant structures inside one search
-    // component — a hillside search can reach several houses through the path it
-    // ate. What remains under a single id may be several disjoint buildings:
-    // split every component into its 18-connected islands so each gets its own
-    // id. Pieces that genuinely touch are re-united by the merge afterwards.
-    {
-        int before = compCount;
-        std::vector<int> newComp(n, -1);
-        std::unordered_map<int, std::vector<int>> oldToNew;
-        int newCount = 0;
-        for (int s = 0; s < n; s++)
-        {
-            if (comp[s] < 0 || newComp[s] != -1) continue;
-            int nc = newCount++;
-            oldToNew[comp[s]].push_back(nc);
-            std::vector<int> stk{s};
-            newComp[s] = nc;
-            while (!stk.empty())
-            {
-                int b = stk.back();
-                stk.pop_back();
-                for (auto &d : dirs18)
-                {
-                    auto it = idx.find(Key{pos[b].x + d[0], pos[b].y + d[1], pos[b].z + d[2]});
-                    if (it == idx.end()) continue;
-                    int nb = it->second;
-                    if (newComp[nb] == -1 && comp[nb] == comp[b])
-                    {
-                        newComp[nb] = nc;
-                        stk.push_back(nb);
-                    }
-                }
-            }
-        }
-        std::vector<std::pair<int, int>> newDivorced;
-        for (auto &p : divorced)
-            for (int a : oldToNew[p.first])
-                for (int b : oldToNew[p.second])
-                    newDivorced.push_back({a, b});
-        divorced.swap(newDivorced);
-        comp.swap(newComp);
-        compCount = newCount;
-        std::cout << "Connectivity relabel: " << before << " components became "
-                  << compCount << " islands" << std::endl;
-    }
-
-    // ── merge v2: geometry-aware union of touching components ─────────────────
-    // (face + edge contact, 18 directions, no corner diagonals)
-    // Class first: a GROUND SHEET is a component that is FLAT (every column of its
-    // non-mounted unnatural blocks is at most 1 thick) AND rests on terrain (at
-    // least half of those blocks sit directly on a natural block) — a road, a
-    // path, a patio. A big ground sheet and a big non-sheet never merge, even
-    // sharing material: that is exactly a cobble road touching a cobble house. A
-    // flat component that does NOT rest on terrain (a detached roof sheet over
-    // air) is free to rejoin the structure it caps. Additionally, a big component
-    // RESTING ON another (two or more blocks directly on top of its blocks) that
-    // is not itself terrain-supported merges with it regardless of type — a stair
-    // roof shares no block type with the plank walls under it, and neither does a
-    // plank upper story with its stone base. Stage 1 (typed): big pairs merge only
-    // with a shared unnatural type AND the same ground-sheet class; small
-    // components pick ONE best partner per round among type-sharing neighbours —
-    // own class first, then highest contact multiplicity — so a path fragment at
-    // a doorstep rejoins the path, not the house, and cannot cascade the road
-    // into it. Stage 2 (type-free): small leftovers (a lone torch) attach to
-    // their best neighbour regardless of type. Divorced pairs (a peeled skirt
-    // sheet and its parent) never reunite. A single natural block sandwiched in a
-    // straight line between two components that do merge becomes a building
-    // block itself.
+    // ── overlap merge ──────────────────────────────────────────────────────────
+    // Claimed blocks stay traversable by later searches, so two structures CAN
+    // own the same block. Per spec: for every pair of structures sharing blocks,
+    // the one that took the most blocks from the other's space (a block's space
+    // owner is its FIRST claimer) takes the shared blocks and the whole other
+    // structure. Absorption chains, so the final buildings are the connected
+    // groups of the overlap graph.
     std::vector<int> par(compCount);
     std::iota(par.begin(), par.end(), 0);
     std::function<int(int)> find = [&](int a) {
         while (a != par[a]) { par[a] = par[par[a]]; a = par[a]; }
         return a;
     };
-
-    std::vector<std::unordered_set<int>> rootTypes(compCount); // root → unnatural types
-    std::vector<long> rootSize(compCount, 0);                  // root → total blocks (incl. naturals)
-    std::vector<int> rootThick(compCount, 0);                  // root → max column thickness
-    std::vector<long> rootNM(compCount, 0);                    // root → non-mounted unnatural blocks
-    std::vector<long> rootTerr(compCount, 0);                  // root → those resting on a natural block
-    std::vector<std::unordered_map<uint64_t, int>> rootCols(compCount);
-    auto packXZ = [](int x, int z) { return ((uint64_t)(uint32_t)x << 32) | (uint32_t)z; };
-    for (int i = 0; i < n; i++)
     {
-        if (comp[i] < 0) continue;
-        int c = comp[i];
-        rootSize[c]++;
-        if (isNat[i]) continue;
-        rootTypes[c].insert(btype[i]);
-        if (mountedIDs.count(btype[i])) continue;
-        rootNM[c]++;
-        auto bel = idx.find(Key{pos[i].x, pos[i].y - 1, pos[i].z});
-        if (bel != idx.end() && isNat[bel->second]) rootTerr[c]++;
-        int &t = rootCols[c][packXZ(pos[i].x, pos[i].z)];
-        t++;
-        if (t > rootThick[c]) rootThick[c] = t;
+        std::vector<int> firstIn(n, -1);
+        std::unordered_map<int, std::vector<int>> alsoIn; // shared block → later owners
+        for (int c = 0; c < compCount; c++)
+            for (int b : structBlocks[c])
+            {
+                if (firstIn[b] == -1) firstIn[b] = c;
+                else alsoIn[b].push_back(c);
+            }
+
+        // per overlapping pair (lo, hi): how many shared blocks each side took
+        // out of the other's space
+        struct Taken { long lo = 0, hi = 0; };
+        std::unordered_map<uint64_t, Taken> pairTaken;
+        auto packPair = [](int a, int b) {
+            if (a > b) std::swap(a, b);
+            return ((uint64_t)a << 32) | (uint32_t)b;
+        };
+        for (auto &kv : alsoIn)
+        {
+            int b = kv.first;
+            std::vector<int> own = kv.second;
+            own.push_back(firstIn[b]);
+            for (size_t i = 0; i < own.size(); i++)
+                for (size_t j = i + 1; j < own.size(); j++)
+                {
+                    Taken &t = pairTaken[packPair(own[i], own[j])];
+                    int lo = std::min(own[i], own[j]), hi = std::max(own[i], own[j]);
+                    if (comp[b] == lo) t.hi++;      // hi reached into lo's space
+                    else if (comp[b] == hi) t.lo++; // lo reached into hi's space
+                }
+        }
+
+        int unions = 0;
+        for (auto &kv : pairTaken)
+        {
+            int lo = (int)(kv.first >> 32), hi = (int)(uint32_t)kv.first;
+            int winner;
+            if (kv.second.lo != kv.second.hi)
+                winner = kv.second.lo > kv.second.hi ? lo : hi;
+            else // tie (or the shares live in a third structure's space): bigger wins
+                winner = structBlocks[lo].size() >= structBlocks[hi].size() ? lo : hi;
+            int loser = winner == lo ? hi : lo;
+            int rw = find(winner), rl = find(loser);
+            if (rw != rl)
+            {
+                par[rl] = rw;
+                unions++;
+            }
+        }
+        std::cout << "Overlap merge: " << alsoIn.size() << " shared blocks united "
+                  << unions << " structure pairs" << std::endl;
     }
 
-    auto unite = [&](int a, int b) {
-        a = find(a); b = find(b);
-        if (a == b) return;
-        if (rootCols[a].size() < rootCols[b].size()) std::swap(a, b);
-        par[b] = a;
-        rootTypes[a].insert(rootTypes[b].begin(), rootTypes[b].end());
-        rootTypes[b].clear();
-        rootSize[a] += rootSize[b];
-        rootNM[a] += rootNM[b];
-        rootTerr[a] += rootTerr[b];
-        for (auto &kv : rootCols[b])
-        {
-            int &t = rootCols[a][kv.first];
-            t += kv.second;
-            if (t > rootThick[a]) rootThick[a] = t;
-        }
-        rootCols[b].clear();
-        if (rootThick[b] > rootThick[a]) rootThick[a] = rootThick[b];
-    };
-    auto shareType = [&](int a, int b) -> bool {
-        a = find(a); b = find(b);
-        const auto &sa = rootTypes[a].size() <= rootTypes[b].size() ? rootTypes[a] : rootTypes[b];
-        const auto &sb = rootTypes[a].size() <= rootTypes[b].size() ? rootTypes[b] : rootTypes[a];
-        for (int t : sa)
-            if (sb.count(t)) return true;
-        return false;
-    };
-    auto isFlat = [&](int r) { return rootThick[r] <= 1; };
-    auto terrSup = [&](int r) { return rootNM[r] > 0 && 2 * rootTerr[r] >= rootNM[r]; };
-    auto groundSheet = [&](int r) { return isFlat(r) && terrSup(r); };
-    auto isSmall = [&](int r) { return rootSize[r] <= ATTACH_MAX_SIZE; };
-    auto isDivorcedRoot = [&](int ra, int rb) -> bool {
-        for (auto &p : divorced)
-        {
-            int a = find(p.first), b = find(p.second);
-            if ((a == ra && b == rb) || (a == rb && b == ra)) return true;
-        }
-        return false;
-    };
-
-    // every contact pair keeps its block-level multiplicity (how many touching
-    // block pairs), which ranks candidate partners for small components below;
-    // restsOn additionally counts DIRECTIONAL straight-vertical contacts (upper
-    // component's block directly on top of the lower's) for the support merge
-    std::unordered_map<uint64_t, long> contactCnt;
-    std::unordered_map<uint64_t, long> restsOn; // (upper comp << 32 | lower comp)
-    std::vector<std::array<int, 3>> sandwiches; // compA, compB, natural block index
-    auto packPair = [](int a, int b) {
-        if (a > b) std::swap(a, b);
-        return ((uint64_t)a << 32) | (uint32_t)b;
-    };
-    for (int i = 0; i < n; i++)
+    // block → final building root (every structure owning a block shares a root)
+    std::unordered_map<int, int> rootOf;
+    for (int c = 0; c < compCount; c++)
     {
-        if (comp[i] < 0) continue;
-        const Key &k = pos[i];
-        for (auto &d : dirs18)
-        {
-            Key n1{k.x + d[0], k.y + d[1], k.z + d[2]};
-            auto it1 = idx.find(n1);
-            if (it1 == idx.end()) continue;
-            int j = it1->second;
-
-            if (comp[j] >= 0)
-            {
-                if (comp[j] != comp[i])
-                {
-                    contactCnt[packPair(comp[i], comp[j])]++;
-                    if (d[0] == 0 && d[1] == -1 && d[2] == 0)
-                        restsOn[((uint64_t)(uint32_t)comp[i] << 32) | (uint32_t)comp[j]]++;
-                }
-            }
-            else if (isNat[j])
-            {
-                // sandwiched natural block: check one step further in the same line
-                Key n2{k.x + 2 * d[0], k.y + 2 * d[1], k.z + 2 * d[2]};
-                auto it2 = idx.find(n2);
-                if (it2 == idx.end()) continue;
-                int m = it2->second;
-                if (comp[m] >= 0 && comp[m] != comp[i])
-                    sandwiches.push_back({comp[i], comp[m], j});
-            }
-        }
+        int r = find(c);
+        for (int b : structBlocks[c])
+            rootOf[b] = r;
     }
 
-    long stage1Big = 0, stage1Small = 0, stage2Small = 0, supportBig = 0;
-    auto mergeRound = [&](bool typeStage) -> bool {
-        bool changed = false;
-        std::unordered_map<uint64_t, long> edges; // root pair → contact multiplicity
-        for (auto &kv : contactCnt)
-        {
-            int a = find((int)(kv.first >> 32)), b = find((int)(uint32_t)kv.first);
-            if (a != b) edges[packPair(a, b)] += kv.second;
-        }
-        for (auto &sw : sandwiches)
-        {
-            int a = find(sw[0]), b = find(sw[1]);
-            if (a != b) edges[packPair(a, b)]++;
-        }
-
-        // support merge, type-free: a big component resting on another big one and
-        // not itself resting on terrain is that building's upper part (a stair
-        // roof, a different-material story). A road never qualifies — it rests on
-        // terrain even where it crosses a buried footing.
-        std::unordered_map<uint64_t, long> vEdges;
-        for (auto &kv : restsOn)
-        {
-            int a = find((int)(kv.first >> 32)), b = find((int)(uint32_t)kv.first);
-            if (a != b) vEdges[((uint64_t)(uint32_t)a << 32) | (uint32_t)b] += kv.second;
-        }
-        for (auto &kv : vEdges)
-        {
-            int a = find((int)(kv.first >> 32)), b = find((int)(uint32_t)kv.first);
-            if (a == b || isSmall(a) || isSmall(b) || isDivorcedRoot(a, b)) continue;
-            if (kv.second < 2 || terrSup(a)) continue;
-            unite(a, b);
-            supportBig++;
-            changed = true;
-        }
-
-        if (typeStage)
-            for (auto &kv : edges)
-            {
-                int a = find((int)(kv.first >> 32)), b = find((int)(uint32_t)kv.first);
-                if (a == b || isSmall(a) || isSmall(b)) continue;
-                if (groundSheet(a) != groundSheet(b) || !shareType(a, b) || isDivorcedRoot(a, b)) continue;
-                unite(a, b);
-                stage1Big++;
-                changed = true;
-            }
-
-        std::unordered_map<int, std::vector<std::pair<int, long>>> adj;
-        for (auto &kv : edges)
-        {
-            int a = find((int)(kv.first >> 32)), b = find((int)(uint32_t)kv.first);
-            if (a == b) continue;
-            adj[a].push_back({b, kv.second});
-            adj[b].push_back({a, kv.second});
-        }
-        for (auto &av : adj)
-        {
-            int r = av.first;
-            if (find(r) != r || !isSmall(r)) continue;
-            int best = -1;
-            bool bestCM = false;
-            long bestM = -1;
-            for (auto &e : av.second)
-            {
-                int o = find(e.first);
-                if (o == r || isDivorcedRoot(r, o)) continue;
-                if (typeStage && !shareType(r, o)) continue;
-                // pure-mounted fragments (a lone torch) have no shape of their own —
-                // any partner is a class match and multiplicity decides
-                bool cm = rootNM[r] == 0 || groundSheet(r) == groundSheet(o);
-                if (best < 0 || cm > bestCM || (cm == bestCM && e.second > bestM))
-                {
-                    best = o;
-                    bestCM = cm;
-                    bestM = e.second;
-                }
-            }
-            if (best < 0) continue;
-            unite(r, best);
-            (typeStage ? stage1Small : stage2Small)++;
-            changed = true;
-        }
-        return changed;
-    };
-    while (mergeRound(true)) {}
-    while (mergeRound(false)) {}
-    std::cout << "Merge stage 1 united " << stage1Big << " big same-class pairs and attached "
-              << stage1Small << " small fragments (typed)" << std::endl;
-    std::cout << "Merge stage 2 attached " << stage2Small << " small fragments (type-free)" << std::endl;
-    std::cout << "Merge united " << supportBig << " big resting-on pairs regardless of type" << std::endl;
-
-    // naturals sandwiched between two components that DID merge become building blocks
-    std::unordered_map<int, int> sandwichAssign; // natural block index → a component it joins
-    for (auto &sw : sandwiches)
-        if (find(sw[0]) == find(sw[1]))
-            sandwichAssign[sw[2]] = sw[0];
-
-    // ── discard tiny single-block-type components (size <= 5) ─────────────────
-    // Runs AFTER the merge on purpose: the air-density gate fragments ground-level
-    // structures (a path run, or a block touching a house only on a diagonal edge)
-    // into size-1 pieces, and the merge above stitches those pieces back together
-    // first. Only what is still tiny here is genuine noise. Any *merged* building
-    // with 5 or fewer total blocks (natural + unnatural) that are all the exact
-    // same type is unclaimed. Naturals count toward both size and uniformity.
+    // ── discard tiny single-block-type buildings (size <= 5) ──────────────────
+    // Runs AFTER the overlap merge so a stray block that shares into a real build
+    // has already joined it; whatever is still tiny AND uniform here is noise
+    // (a lone unclaimed block is the most common case), not a real build.
     {
         std::unordered_map<int, int> tinySize; // root → block count
         std::unordered_map<int, int> tinyType; // root → type, or -3 = mixed
-        auto tally = [&](int root, int type) {
-            tinySize[root]++;
-            auto it = tinyType.find(root);
-            if (it == tinyType.end()) tinyType[root] = type;
-            else if (it->second != type) it->second = -3;
-        };
-        for (int i = 0; i < n; i++)
-            if (comp[i] >= 0)
-                tally(find(comp[i]), btype[i]);
-        for (auto &kv : sandwichAssign)
-            tally(find(kv.second), btype[kv.first]);
+        for (auto &kv : rootOf)
+        {
+            tinySize[kv.second]++;
+            auto it = tinyType.find(kv.second);
+            if (it == tinyType.end()) tinyType[kv.second] = btype[kv.first];
+            else if (it->second != btype[kv.first]) it->second = -3;
+        }
 
         std::unordered_set<int> discardRoots;
         for (auto &kv : tinySize)
@@ -1275,15 +799,13 @@ int main()
 
         if (!discardRoots.empty())
         {
-            for (int i = 0; i < n; i++)
-                if (comp[i] >= 0 && discardRoots.count(find(comp[i])))
-                    comp[i] = -1;
-            // drop sandwiched naturals whose merged building was just discarded
-            for (auto it = sandwichAssign.begin(); it != sandwichAssign.end();)
-                if (discardRoots.count(find(it->second)))
-                    it = sandwichAssign.erase(it);
+            for (auto it = rootOf.begin(); it != rootOf.end();)
+            {
+                if (discardRoots.count(it->second))
+                    it = rootOf.erase(it);
                 else
                     ++it;
+            }
         }
 
         std::cout << "Discarded " << discardRoots.size() << " tiny single-block-type components (<=5 blocks)" << std::endl;
@@ -1292,26 +814,16 @@ int main()
     // contiguous labels for the roots that still own blocks (skip discarded/empty)
     std::unordered_map<int, int> label;
     int buildingCount = 0;
-    auto labelOf = [&](int root) -> int {
-        auto it = label.find(root);
-        if (it != label.end()) return it->second;
-        return label[root] = buildingCount++;
-    };
-    for (int i = 0; i < n; i++)
-        if (comp[i] >= 0)
-            labelOf(find(comp[i]));
-    for (auto &kv : sandwichAssign)
-        labelOf(find(kv.second));
+    for (auto &kv : rootOf)
+        if (label.emplace(kv.second, buildingCount).second)
+            buildingCount++;
 
     std::cout << "After merge: " << buildingCount << " buildings" << std::endl;
 
     // final per-coordinate marker prop (the building's colour id for the renderer)
     std::unordered_map<Key, int, KeyHash> markerAt;
-    for (int i = 0; i < n; i++)
-        if (comp[i] >= 0)
-            markerAt[pos[i]] = label[find(comp[i])];
-    for (auto &kv : sandwichAssign)
-        markerAt[pos[kv.first]] = label[find(kv.second)];
+    for (auto &kv : rootOf)
+        markerAt[pos[kv.first]] = label[kv.second];
 
     std::cout << "Marking " << markerAt.size() << " building blocks" << std::endl;
 
