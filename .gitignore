@@ -34,3 +34,5 @@ c++/*.exe
 #Temp compile output
 compile_err.txt
 compile_out.txt
+#structureAI per-world outputs
+*_ai/

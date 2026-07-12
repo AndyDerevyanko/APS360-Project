@@ -606,32 +606,314 @@ def find_chop_candidates(struct):
     return cands
 
 
-# ── CLI (grows as later stages land) ─────────────────────────────────────────
+# ── local AI via Ollama ──────────────────────────────────────────────────────
+
+OLLAMA_URL = "http://localhost:11434"
+DEFAULT_MODEL = "qwen2.5vl:3b"
+
+
+def _ollama_exe():
+    import shutil
+    exe = shutil.which("ollama")
+    if exe:
+        return exe
+    local = os.path.join(os.environ.get("LOCALAPPDATA", ""),
+                         "Programs", "Ollama", "ollama.exe")
+    return local if os.path.isfile(local) else None
+
+
+def ensure_ollama():
+    import time
+    import subprocess
+    import requests
+    try:
+        requests.get(OLLAMA_URL + "/api/tags", timeout=3)
+        return True
+    except requests.RequestException:
+        pass
+    exe = _ollama_exe()
+    if not exe:
+        return False
+    subprocess.Popen([exe, "serve"], stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL,
+                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    for _ in range(30):
+        time.sleep(1)
+        try:
+            requests.get(OLLAMA_URL + "/api/tags", timeout=3)
+            return True
+        except requests.RequestException:
+            continue
+    return False
+
+
+def _ollama_chat(model, messages):
+    import requests
+    r = requests.post(
+        OLLAMA_URL + "/api/chat",
+        json={
+            "model": model,
+            "messages": messages,
+            "stream": False,
+            # small local model on CPU: keep it deterministic-ish and give it
+            # enough context for the images + stats + a tool round-trip
+            "options": {"temperature": 0.2, "num_ctx": 8192},
+        },
+        timeout=900,
+    )
+    r.raise_for_status()
+    return r.json()["message"]["content"]
+
+
+def _extract_json(text):
+    """First balanced {...} object in the reply (models love to wrap JSON in
+    prose or code fences no matter how firmly you ask them not to)."""
+    start = text.find("{")
+    while start != -1:
+        depth = 0
+        for i in range(start, len(text)):
+            if text[i] == "{":
+                depth += 1
+            elif text[i] == "}":
+                depth -= 1
+                if depth == 0:
+                    try:
+                        return json.loads(text[start:i + 1])
+                    except json.JSONDecodeError:
+                        break
+        start = text.find("{", start + 1)
+    return None
+
+
+_SYSTEM_PROMPT = """You analyze a single Minecraft structure that was auto-extracted from a world. \
+The goal: reusable building pieces for randomly generated cities.
+
+You may FIRST run premade subroutines (you never write code). To run one, reply with ONLY:
+{"call": "check_missing_blocks"}   - lists real-world blocks this structure should include but doesn't
+{"call": "find_holes"}             - lists punched-out gaps in walls/floors
+
+When ready, reply with ONLY this JSON (no prose, no code fences):
+{
+ "type": "<short label, e.g. house / road / bridge / tower / farm / wall / dock / noise>",
+ "description": "<2-3 plain sentences describing the structure>",
+ "problems": ["<each real defect: holes, missing sections, cut in half, ...>"],
+ "chop": ["<ids of chop candidates that are NOT part of the actual build and should be removed>"],
+ "markers": [{"x":0,"y":0,"z":0,"label":"<entrance/staircase/elevator_shaft/fire_escape/road_start/...>"}]
+}
+Markers must sit at genuinely useful features for city placement (entrances, stair bottoms, shafts, road ends). \
+Use the provided candidates' exact positions when they look right; add your own only if clearly visible. \
+Keep 1x1 windows out of problems unless the pattern clearly indicates damage."""
+
+
+def analyze_structure(struct, ctx, meta, feats, chops, model):
+    views = render_views(struct, meta)
+
+    brief = {
+        "size_xyz": meta["size"],
+        "block_count": meta["block_count"],
+        "main_material": meta["main_material"],
+        "palette": [n for n, _ in meta["palette_top"][:8]],
+        "bbox_world": meta["bbox"],
+        "road_like": meta["road_like"],
+        "ramps": [{"angle_deg": r["angle_deg"], "bottom": r["bottom"]}
+                  for r in meta["ramps"]],
+        "feature_candidates": feats,
+        "chop_candidates": [{"id": c["id"], "size": c["size"],
+                             "reason": c["reason"], "at": c["centroid"]}
+                            for c in chops],
+    }
+    if meta["road_like"]:
+        brief["road_stats"] = {"width": meta["width"], "lanes": meta["lanes_estimate"],
+                               "endpoints": meta["endpoints"],
+                               "surface_angle_deg": meta["surface_angle_deg"]}
+
+    messages = [
+        {"role": "system", "content": _SYSTEM_PROMPT},
+        {
+            "role": "user",
+            "content": "Images: " + ", ".join(lbl for lbl, _ in views)
+                       + "\nStructure data:\n" + json.dumps(brief)
+                       + "\nAnalyze this structure.",
+            "images": [base64.b64encode(png).decode("ascii") for _, png in views],
+        },
+    ]
+
+    calls_made = []
+    answer = None
+    for _ in range(4):
+        reply = _ollama_chat(model, messages)
+        parsed = _extract_json(reply)
+        if parsed is None:
+            messages.append({"role": "assistant", "content": reply})
+            messages.append({"role": "user",
+                             "content": "Reply with ONLY the JSON object described."})
+            continue
+        call = parsed.get("call")
+        if call in SUBROUTINES and call not in calls_made:
+            calls_made.append(call)
+            result = SUBROUTINES[call](struct, ctx)
+            messages.append({"role": "assistant", "content": reply})
+            messages.append({"role": "user",
+                             "content": f"Subroutine {call} result:\n"
+                                        + json.dumps(result)})
+            continue
+        answer = parsed
+        break
+
+    if answer is None:
+        answer = {"type": "unknown", "description": "model produced no valid answer",
+                  "problems": [], "chop": [], "markers": []}
+
+    # ground the AI's output: valid chop ids only, markers clamped near the bbox
+    chop_ids = {c["id"] for c in chops}
+    answer["chop"] = [c for c in (answer.get("chop") or []) if c in chop_ids]
+    bbox = meta["bbox"]
+    markers = []
+    for m in (answer.get("markers") or []):
+        try:
+            x, y, z = int(m["x"]), int(m["y"]), int(m["z"])
+            label = str(m.get("label", "feature"))[:40]
+        except (KeyError, TypeError, ValueError):
+            continue
+        if (bbox[0] - 2 <= x <= bbox[3] + 2 and bbox[1] - 2 <= y <= bbox[4] + 2
+                and bbox[2] - 2 <= z <= bbox[5] + 2):
+            markers.append({"x": x, "y": y, "z": z, "label": label})
+    answer["markers"] = markers
+    answer["subroutines_run"] = calls_made
+    return answer
+
+
+# ── orchestration + export ───────────────────────────────────────────────────
+
+def export_structure(struct, meta, analysis, chops, out_dir):
+    """Portable per-structure JSON: relative-coord blocks (chopped parts
+    removed), markers, metadata — the artifact the city generator consumes."""
+    chop_cells = set()
+    for c in chops:
+        if c["id"] in analysis.get("chop", []):
+            chop_cells.update(tuple(p) for p in c["cells"])
+
+    ox, oy, oz = meta["bbox"][0], meta["bbox"][1], meta["bbox"][2]
+    blocks = []
+    for b in struct["blocks"]:
+        if (b["x"], b["y"], b["z"]) in chop_cells:
+            continue
+        rec = {"x": b["x"] - ox, "y": b["y"] - oy, "z": b["z"] - oz, "n": b["n"]}
+        if b["kv"]:
+            rec["p"] = b["kv"]
+        blocks.append(rec)
+
+    data = {
+        "id": struct["id"],
+        "type": analysis.get("type"),
+        "description": analysis.get("description"),
+        "problems": analysis.get("problems", []),
+        "origin_world": [ox, oy, oz],
+        "markers": [{"x": m["x"] - ox, "y": m["y"] - oy, "z": m["z"] - oz,
+                     "label": m["label"], "world": [m["x"], m["y"], m["z"]]}
+                    for m in analysis.get("markers", [])],
+        "chopped": [{"id": c["id"], "size": c["size"], "reason": c["reason"]}
+                    for c in chops if c["id"] in analysis.get("chop", [])],
+        "metadata": meta,
+        "blocks": blocks,
+    }
+    path = os.path.join(out_dir, f"structure_{struct['id']}.json")
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, separators=(",", ":"))
+    return data
+
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("world", help="<base>_trees_buildings.world")
+    ap.add_argument("--model", default=DEFAULT_MODEL)
     ap.add_argument("--structures", help="comma-separated structure ids to analyze")
+    ap.add_argument("--min-blocks", type=int, default=6,
+                    help="skip noise structures below this size (default 6)")
+    ap.add_argument("--no-ai", action="store_true",
+                    help="deterministic analysis only (no Ollama)")
+    ap.add_argument("--viewer", action="store_true",
+                    help="regenerate the structure viewer HTML with AI markers")
     args = ap.parse_args()
 
     structures, ctx = extract(args.world)
+    base = ctx["paths"]["base"]
+    out_dir = base + "_ai"
+    os.makedirs(out_dir, exist_ok=True)
+    views_dir = os.path.join(out_dir, "views")
+    os.makedirs(views_dir, exist_ok=True)
+
     wanted = None
     if args.structures:
         wanted = {int(s) for s in args.structures.split(",")}
 
+    use_ai = not args.no_ai
+    if use_ai and not ensure_ollama():
+        print("WARNING: Ollama not reachable and could not be started — "
+              "falling back to --no-ai")
+        use_ai = False
+
+    report = []
+    all_markers = {}
     for s in structures:
         if wanted and s["id"] not in wanted:
             continue
+        if len(s["blocks"]) < args.min_blocks and not wanted:
+            continue
         meta = compute_metadata(s)
-        missing = check_missing_blocks(s, ctx)
-        holes = find_holes(s, ctx)
         feats = find_feature_candidates(s, meta)
         chops = find_chop_candidates(s)
-        print(f"structure {s['id']}: {meta['block_count']} blocks, "
-              f"size {meta['size']}, main={meta['main_material']}, "
-              f"road_like={meta['road_like']}, ramps={len(meta['ramps'])}, "
-              f"missing={missing['missing_count']}, holes={holes['hole_count']}, "
-              f"features={len(feats)}, chop_cands={len(chops)}")
+        missing = check_missing_blocks(s, ctx)
+        holes = find_holes(s, ctx)
+
+        for i, (lbl, png) in enumerate(render_views(s, meta)):
+            with open(os.path.join(views_dir, f"s{s['id']}_{i}.png"), "wb") as f:
+                f.write(png)
+
+        if use_ai:
+            print(f"structure {s['id']}: asking {args.model} "
+                  f"({meta['block_count']} blocks)...", flush=True)
+            analysis = analyze_structure(s, ctx, meta, feats, chops, args.model)
+        else:
+            analysis = {"type": None, "description": None, "problems": [],
+                        "chop": [], "markers": [], "subroutines_run": []}
+
+        # deterministic findings ride along regardless of what the AI said
+        analysis["detected"] = {
+            "missing_blocks": missing,
+            "holes": holes,
+            "feature_candidates": feats,
+        }
+        data = export_structure(s, meta, analysis, chops, out_dir)
+        all_markers[s["id"]] = analysis.get("markers", [])
+        report.append({
+            "id": s["id"], "type": data["type"], "blocks": len(data["blocks"]),
+            "size": meta["size"], "main_material": meta["main_material"],
+            "road_like": meta["road_like"],
+            "problems": data["problems"],
+            "missing_count": missing["missing_count"],
+            "hole_count": holes["hole_count"],
+            "markers": len(data["markers"]),
+            "chopped": len(data["chopped"]),
+            "description": data["description"],
+        })
+        print(f"structure {s['id']}: type={data['type']}, "
+              f"markers={len(data['markers'])}, chopped={len(data['chopped'])}, "
+              f"problems={len(data['problems'])}")
+
+    report_path = os.path.join(out_dir, "report.json")
+    with open(report_path, "w", encoding="utf-8") as f:
+        json.dump(report, f, indent=1)
+    print(f"\nwrote {len(report)} structure exports + report to {out_dir}")
+
+    if args.viewer:
+        viewer_structures = sv.build_structures(args.world)
+        for vs in viewer_structures:
+            if all_markers.get(vs["id"]):
+                vs["markers"] = all_markers[vs["id"]]
+        out_html = base + "_structures.html"
+        sv.write_viewer(viewer_structures, os.path.basename(base), out_html)
+        print(f"viewer regenerated with markers: {out_html}")
 
 
 if __name__ == "__main__":
