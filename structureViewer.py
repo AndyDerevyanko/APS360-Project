@@ -179,6 +179,16 @@ def block_face_stems(name, kv):
         if _texture_b64(half_stem) is not None:
             return half_stem, half_stem, half_stem
 
+    if ends_any(name, ("_sign",)):
+        # sign textures are a packed post+board atlas sheet with custom UV
+        # slices (see the sign models), not a simple per-face tile — mapped
+        # straight onto a plain box it shows a garbled crop. Use the plain
+        # plank texture instead, same as fences reusing plank textures.
+        species = _wood_species(name)
+        plank_stem = f"{species}_planks" if species else None
+        if plank_stem and _texture_b64(plank_stem) is not None:
+            return plank_stem, plank_stem, plank_stem
+
     stem = resolve_texture_stem(name)
     if stem is None:
         return None, None, None
@@ -306,9 +316,13 @@ def classify_shape(name):
         return "door"
     if ends_any(name, ("_trapdoor",)):
         return "trapdoor"
-    if ends_any(name, ("_wall_torch",)):
+    # the plain (non-redstone/soul) torch variants have no variety prefix, so
+    # they need an exact match — "wall_torch"/"torch" don't end in "_wall_torch"/
+    # "_torch" (no leading underscore), and fell through to the "cube" default,
+    # rendering as a full solid block with the torch texture stretched over it.
+    if name in ("wall_torch",) or ends_any(name, ("_wall_torch",)):
         return "wall_torch"
-    if ends_any(name, ("_torch",)):
+    if name in ("torch",) or ends_any(name, ("_torch",)):
         return "torch"
     if ends_any(name, ("_carpet",)):
         return "carpet"

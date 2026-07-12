@@ -360,12 +360,17 @@ function buildDoor(grp, mat, x, y, z, p) {
   const open = p.open === 'true';
   const cx = x + 0.5, cz = z + 0.5;
   let yaw = facingYaw(facing);
-  if (open) yaw += hinge === 'left' ? Math.PI / 2 : -Math.PI / 2;
+  // vanilla's own hinge-dependent open rotation (see oak_door blockstates)
+  // swings left-hinge doors the opposite way from what a naive +/- guess
+  // gives — confirmed against the real blockstate y-values.
+  if (open) yaw += hinge === 'left' ? -Math.PI / 2 : Math.PI / 2;
   const wrap = new THREE.Group();
   wrap.position.set(cx, y + 0.5, cz);
   wrap.rotation.y = yaw;
   grp.add(wrap);
-  addMesh(wrap, box(1, 1, 0.1875), mat, 0, 0, 0.40625);
+  // door_bottom_left's real model sits on the face OPPOSITE facing (same
+  // "attached against the block behind it" rule as the trapdoor), so local -z.
+  addMesh(wrap, box(1, 1, 0.1875), mat, 0, 0, -0.40625);
 }
 
 function buildTrapdoor(grp, mat, x, y, z, p) {
@@ -414,11 +419,11 @@ function buildTorch(grp, mat, x, y, z, wallFacing, name) {
 
   const wrap = new THREE.Group();
   wrap.position.set(cx + ox, y, cz + oz);
-  const lean = Math.PI / 9; // ~20 degrees
-  if (wallFacing === 'north') wrap.rotation.x = -lean;
-  else if (wallFacing === 'south') wrap.rotation.x = lean;
-  else if (wallFacing === 'west') wrap.rotation.z = lean;
-  else if (wallFacing === 'east') wrap.rotation.z = -lean;
+  const lean = Math.PI / 9; // ~20 degrees, tipped toward the supporting block
+  if (wallFacing === 'north') wrap.rotation.x = lean;
+  else if (wallFacing === 'south') wrap.rotation.x = -lean;
+  else if (wallFacing === 'west') wrap.rotation.z = -lean;
+  else if (wallFacing === 'east') wrap.rotation.z = lean;
   grp.add(wrap);
 
   addMesh(wrap, box(0.125, 0.625, 0.125), mat, 0, 0.3125, 0);
@@ -586,7 +591,7 @@ function buildBlock(grp, b) {
     case 'button': buildButton(grp, mat, b.x, b.y, b.z, p); break;
     case 'lever': buildLever(grp, mat, b.x, b.y, b.z, p); break;
     case 'ladder': buildWallPlane(grp, mat, b.x, b.y, b.z, p.facing || 'north', 1, 0); break;
-    case 'wall_sign': buildWallPlane(grp, mat, b.x, b.y, b.z, p.facing || 'north', 0.6, 0.2); break;
+    case 'wall_sign': buildWallPlane(grp, mat, b.x, b.y, b.z, p.facing || 'north', 0.5, 0.02); break;
     case 'sign': {
       addMesh(grp, box(0.125, 0.5, 0.125), mat, cx, b.y + 0.25, cz);
       const rot = (parseInt(p.rotation || '0', 10) / 16) * Math.PI * 2;
