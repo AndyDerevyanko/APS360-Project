@@ -484,12 +484,36 @@ function buildLantern(grp, mat, x, y, z, p) {
   }
 }
 
-function buildFlowerPot(grp, mat, x, y, z, name) {
+function buildFlowerPot(grp, mat, x, y, z, b) {
   const cx = x + 0.5, cz = z + 0.5;
   addMesh(grp, box(0.375, 0.375, 0.375), mat, cx, y + 0.1875, cz);
-  if (name !== 'flower_pot') {
-    addMesh(grp, box(0.0625, 0.375, 0.0625), getMaterial('#3f7d33'), cx, y + 0.5625, cz);
+  const name = b.n;
+  if (name === 'flower_pot') return;
+  const plantMat = (b.plantTex && getRealMaterial(b.plantTex)) || getMaterial('#3f7d33');
+  if (name === 'potted_cactus') {
+    // potted_cactus keeps the real block's boxy shape instead of a cross.
+    addMesh(grp, box(0.25, 0.6875, 0.25), plantMat, cx, y + 0.65625, cz);
+    return;
   }
+  // real flower_pot_cross model: plant plane spans 2.6..13.4px wide,
+  // 4..16px tall — a smaller, higher-sitting cross than a free-standing plant.
+  const py = y + 0.625;
+  addMesh(grp, plane(0.675, 0.75), plantMat, cx, py, cz, Math.PI / 4);
+  addMesh(grp, plane(0.675, 0.75), plantMat, cx, py, cz, -Math.PI / 4);
+}
+
+function buildMushroomBlock(grp, mat, x, y, z, tex6) {
+  const cx = x + 0.5, cy = y + 0.5, cz = z + 0.5;
+  if (!tex6) { addMesh(grp, box(1, 1, 1), mat, cx, cy, cz); return; }
+  const faceMat = (stem) => (stem && getRealMaterial(stem)) || mat;
+  // BoxGeometry face order: [+x(east), -x(west), +y(up), -y(down), +z(south), -z(north)]
+  const mats = [
+    faceMat(tex6.e), faceMat(tex6.w), faceMat(tex6.u),
+    faceMat(tex6.d), faceMat(tex6.s), faceMat(tex6.n),
+  ];
+  const mesh = new THREE.Mesh(box(1, 1, 1), mats);
+  mesh.position.set(cx, cy, cz);
+  grp.add(mesh);
 }
 
 function buildWallPlane(grp, mat, x, y, z, facing, heightFrac, liftFrac) {
@@ -593,9 +617,12 @@ function buildBlock(grp, b) {
     case 'ladder': buildWallPlane(grp, mat, b.x, b.y, b.z, p.facing || 'north', 1, 0); break;
     case 'wall_sign': buildWallPlane(grp, mat, b.x, b.y, b.z, p.facing || 'north', 0.5, 0.02); break;
     case 'sign': {
-      addMesh(grp, box(0.125, 0.5, 0.125), mat, cx, b.y + 0.25, cz);
+      // real sign_rot_0 model: post is 1.333x9.333x1.333px (0..9.333/16 tall),
+      // board is a FULL 16px-wide, 8px-tall, 1.333px-thick slab sitting right
+      // above the post (9.333..17.333/16 — it sticks up past the block top).
+      addMesh(grp, box(0.0833, 0.5833, 0.0833), mat, cx, b.y + 0.2917, cz);
       const rot = (parseInt(p.rotation || '0', 10) / 16) * Math.PI * 2;
-      addMesh(grp, box(0.875, 0.5, 0.0625), mat, cx, b.y + 0.625, cz, rot);
+      addMesh(grp, box(1, 0.5, 0.0833), mat, cx, b.y + 0.8333, cz, rot);
       break;
     }
     case 'bed': buildBed(grp, mat, b.x, b.y, b.z, p); break;
@@ -603,10 +630,11 @@ function buildBlock(grp, b) {
     case 'redstone': addMesh(grp, box(1, 0.0625, 1), mat, cx, b.y + 0.03125, cz); break;
     case 'lantern': buildLantern(grp, mat, b.x, b.y, b.z, p); break;
     case 'candle': addMesh(grp, box(0.125, 0.375, 0.125), mat, cx, b.y + 0.1875, cz); break;
-    case 'flower_pot': buildFlowerPot(grp, mat, b.x, b.y, b.z, b.n); break;
+    case 'flower_pot': buildFlowerPot(grp, mat, b.x, b.y, b.z, b); break;
     case 'layer': addMesh(grp, box(1, 0.125, 1), mat, cx, b.y + 0.0625, cz); break;
     case 'chain': addMesh(grp, box(0.125, 1, 0.125), mat, cx, cy, cz); break;
     case 'cross': buildCross(grp, mat, b.x, b.y, b.z); break;
+    case 'mushroom_block': buildMushroomBlock(grp, mat, b.x, b.y, b.z, b.tex6); break;
     default: addMesh(grp, box(1, 1, 1), mat, cx, cy, cz);
   }
 }

@@ -156,8 +156,12 @@ def block_face_stems(name, kv):
         return "dirt_path_side", "dirt_path_top", "dirt"
     if name == "redstone_wire":
         return "redstone_dust_dot", "redstone_dust_dot", "redstone_dust_dot"
-    if name == "wall_torch":  # the plain (non-redstone/soul) wall torch has no own-name prefix
-        return "torch", "torch", "torch"
+    if "torch" in name:
+        # torch textures are a transparent-background sprite (the flame/stick
+        # drawn in a narrow strip, rest fully transparent) — mapped across all
+        # 6 faces of a box the alphaTest cutout leaves almost nothing visible.
+        # Fall back to the procedural stick color (see base_color) instead.
+        return None, None, None
     if name == "heavy_weighted_pressure_plate":
         return "iron_block", "iron_block", "iron_block"
     if name == "light_weighted_pressure_plate":
@@ -203,6 +207,53 @@ def block_face_stems(name, kv):
         if _texture_b64(candidate) is not None:
             top_stem = candidate
     return stem, top_stem, top_stem
+
+
+_MUSHROOM_CAP_STEMS = {
+    "brown_mushroom_block": "brown_mushroom_block",
+    "red_mushroom_block": "red_mushroom_block",
+    "mushroom_stem": "mushroom_stem",
+}
+
+
+def mushroom_face_stems(name, kv):
+    """Mushroom cap/stem blocks are a multipart of 6 independent faces, each
+    either the cap/stem texture (that side's bool prop true) or the shared
+    gray pore texture (false) — real per-face data, not a uniform cube."""
+    cap = _MUSHROOM_CAP_STEMS.get(name)
+    if cap is None:
+        return None
+    inside = "mushroom_block_inside"
+    # a naturally generated mushroom block defaults every face to the cap
+    # texture; faces only turn false where it touches another mushroom part.
+    # short keys (n/s/e/w/u/d) match the JS side's BoxGeometry face lookup.
+    return {
+        short: (cap if kv.get(long, "true") == "true" else inside)
+        for long, short in (
+            ("north", "n"), ("south", "s"), ("east", "e"),
+            ("west", "w"), ("up", "u"), ("down", "d"),
+        )
+    }
+
+
+_POTTED_TEXTURE_OVERRIDES = {
+    "bamboo": "bamboo_stalk",
+    "cactus": "cactus_side",
+    "azalea_bush": "azalea_leaves",
+    "flowering_azalea_bush": "flowering_azalea_leaves",
+}
+
+
+def potted_plant_stem(name):
+    """Real texture stem for the plant inside a flower pot (the pot itself
+    always uses the flower_pot texture — see block_face_stems)."""
+    if not name.startswith("potted_"):
+        return None
+    inner = name[len("potted_"):]
+    override = _POTTED_TEXTURE_OVERRIDES.get(inner)
+    if override and _texture_b64(override) is not None:
+        return override
+    return resolve_texture_stem(inner)
 
 
 # ── binary world reading (same scheme as renderer.py / the C++ tools) ────────
@@ -324,6 +375,8 @@ def classify_shape(name):
         return "wall_torch"
     if name in ("torch",) or ends_any(name, ("_torch",)):
         return "torch"
+    if name in ("brown_mushroom_block", "red_mushroom_block", "mushroom_stem"):
+        return "mushroom_block"
     if ends_any(name, ("_carpet",)):
         return "carpet"
     if ends_any(name, ("_pressure_plate",)):
@@ -374,6 +427,7 @@ def classify_shape(name):
             "kelp", "kelp_plant", "seagrass", "tall_seagrass", "wheat", "carrots",
             "potatoes", "beetroots", "bamboo", "sugar_cane", "azalea",
             "flowering_azalea", "bush", "firefly_bush", "leaf_litter",
+            "red_mushroom", "brown_mushroom",
         )
     ):
         return "cross"
@@ -543,7 +597,7 @@ def base_color(name):
 # ── relevant property keys passed through to the JS geometry generators ────
 RELEVANT_PROP_KEYS = {
     "facing", "half", "type", "shape", "hinge", "open", "axis",
-    "north", "south", "east", "west", "rotation", "part", "powered",
+    "north", "south", "east", "west", "up", "down", "rotation", "part", "powered",
     "face", "hanging",
 }
 
@@ -622,6 +676,12 @@ def build_structures(buildings_world_path):
                 if bottom != top:
                     tex["b"] = bottom
                 block["tex"] = tex
+            mushroom_faces = mushroom_face_stems(name, raw_kv)
+            if mushroom_faces:
+                block["tex6"] = mushroom_faces
+            plant_stem = potted_plant_stem(name)
+            if plant_stem:
+                block["plantTex"] = plant_stem
             blocks.append(block)
         if blocks:
             structures.append(make_structure(comp_id, blocks))
@@ -732,6 +792,12 @@ def _collect_texture_atlas(structures):
             tex = b.get("tex")
             if tex:
                 stems.update(tex.values())
+            tex6 = b.get("tex6")
+            if tex6:
+                stems.update(tex6.values())
+            plant_tex = b.get("plantTex")
+            if plant_tex:
+                stems.add(plant_tex)
         for cm in s["cubeMeshes"]:
             if cm["key"].startswith("tex:"):
                 stems.add(cm["key"][len("tex:"):])
