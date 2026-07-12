@@ -10,10 +10,182 @@ import os
 import sys
 import gzip
 import json
+import base64
+import struct
+import zipfile
 import webbrowser
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE_PATH = os.path.join(SCRIPT_DIR, "structureViewer_template.html")
+
+
+# ── real Minecraft block textures, pulled straight from the user's own local
+# client jar (no network access, nothing redistributed — this machine's copy
+# of assets it's already licensed to use, read once per run) ────────────────
+
+_texture_names = None   # set of valid "assets/minecraft/textures/block/<stem>.png" stems
+_texture_zip = None
+_texture_cache = {}
+
+
+def _find_minecraft_jar():
+    versions_root = os.path.join(os.environ.get("APPDATA", ""), ".minecraft", "versions")
+    if not os.path.isdir(versions_root):
+        return None
+    best_path, best_mtime = None, -1
+    for entry in os.listdir(versions_root):
+        jar = os.path.join(versions_root, entry, entry + ".jar")
+        if os.path.isfile(jar):
+            mtime = os.path.getmtime(jar)
+            if mtime > best_mtime:
+                best_path, best_mtime = jar, mtime
+    return best_path
+
+
+def _load_jar():
+    global _texture_zip, _texture_names
+    if _texture_names is not None:
+        return
+    _texture_names = set()
+    jar_path = _find_minecraft_jar()
+    if not jar_path:
+        return
+    try:
+        z = zipfile.ZipFile(jar_path)
+    except OSError:
+        return
+    prefix = "assets/minecraft/textures/block/"
+    for n in z.namelist():
+        if n.startswith(prefix) and n.endswith(".png"):
+            _texture_names.add(n[len(prefix):-len(".png")])
+    _texture_zip = z
+
+
+def _is_square_png(data):
+    # a .png.mcmeta companion file doesn't reliably mean "animated" (e.g.
+    # glass.png ships one just for a mipmap hint) — the real tell is whether
+    # the image is a tall multi-frame strip (height a multiple of width,
+    # animation frames stacked vertically) instead of a plain square tile.
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        return False
+    width, height = struct.unpack(">II", data[16:24])
+    return width == height
+
+
+def _texture_b64(stem):
+    """Base64 PNG bytes for a real block texture stem, or None if missing/animated."""
+    _load_jar()
+    if not stem or stem not in _texture_names:
+        return None
+    if stem in _texture_cache:
+        return _texture_cache[stem]
+    data = _texture_zip.read(f"assets/minecraft/textures/block/{stem}.png")
+    b64 = base64.b64encode(data).decode("ascii") if _is_square_png(data) else None
+    _texture_cache[stem] = b64
+    return b64
+
+
+# suffixes checked longest/most-specific first so e.g. "_wall_sign" is stripped
+# before the plainer "_sign" it also ends with.
+_SHAPE_SUFFIXES = [
+    "_wall_sign", "_wall_torch", "_wall_banner", "_fence_gate",
+    "_pressure_plate", "_stairs", "_slab", "_trapdoor", "_button",
+    "_carpet", "_sign", "_torch", "_banner", "_fence", "_wall", "_pane", "_door",
+]
+
+
+def _wood_species(name):
+    for variety in WOOD_COLORS:
+        if name.startswith(variety):
+            return variety
+    return None
+
+
+def _candidate_stems(name):
+    """Texture stems to try, verified against the real jar file list rather
+    than assumed — vanilla naming isn't a clean 'strip the suffix' scheme
+    (e.g. oak_fence has no texture of its own; it reuses oak_planks)."""
+    cands = [name]
+    if name.startswith("waxed_"):
+        cands.append(name[len("waxed_"):])
+
+    stripped, suffix = name, None
+    for suf in _SHAPE_SUFFIXES:
+        if name.endswith(suf):
+            stripped, suffix = name[: -len(suf)], suf
+            break
+
+    if suffix:
+        cands.append(stripped)
+        cands.append(stripped + "s")          # stone_brick -> stone_bricks
+        if stripped.endswith("s"):
+            cands.append(stripped[:-1])
+        if suffix == "_carpet":
+            cands.append(stripped + "_wool")  # carpets reuse the wool texture
+        species = _wood_species(stripped)
+        if species:
+            cands.append(species + "_planks")
+
+    return cands
+
+
+def resolve_texture_stem(name):
+    for cand in _candidate_stems(name):
+        if _texture_b64(cand) is not None:
+            return cand
+    return None
+
+
+_TWO_TALL_PLANTS = (
+    "tall_grass", "large_fern", "sunflower", "lilac", "rose_bush", "peony",
+    "pitcher_plant",
+)
+
+
+def block_face_stems(name, kv):
+    """(side, top, bottom) texture stems for a block, or (None, None, None)
+    if no real texture could be resolved (caller falls back to a flat/
+    procedural material)."""
+    if name == "grass_block":
+        return "grass_block_side", "grass_block_top", "dirt"
+    if name == "mycelium":
+        return "mycelium_side", "mycelium_top", "dirt"
+    if name == "podzol":
+        return "podzol_side", "podzol_top", "dirt"
+    if name in ("dirt_path", "grass_path"):
+        return "dirt_path_side", "dirt_path_top", "dirt"
+    if name == "redstone_wire":
+        return "redstone_dust_dot", "redstone_dust_dot", "redstone_dust_dot"
+    if name == "wall_torch":  # the plain (non-redstone/soul) wall torch has no own-name prefix
+        return "torch", "torch", "torch"
+    if name == "heavy_weighted_pressure_plate":
+        return "iron_block", "iron_block", "iron_block"
+    if name == "light_weighted_pressure_plate":
+        return "gold_block", "gold_block", "gold_block"
+    if name.startswith("potted_") or name == "flower_pot":
+        return "flower_pot", "flower_pot", "flower_pot"
+    if name in ("quartz_slab", "quartz_stairs", "quartz_wall") or name == "quartz_block":
+        return "quartz_block_side", "quartz_block_top", "quartz_block_top"
+
+    if name in _TWO_TALL_PLANTS:
+        half_stem = f"{name}_{'top' if kv.get('half') == 'upper' else 'bottom'}"
+        if _texture_b64(half_stem) is not None:
+            return half_stem, half_stem, half_stem
+
+    if ends_any(name, ("_door",)):
+        # doors are two stacked block-halves with their own dedicated texture
+        # (never reused from planks) — pick the half this specific block is.
+        half_stem = f"{name}_{'top' if kv.get('half') == 'upper' else 'bottom'}"
+        if _texture_b64(half_stem) is not None:
+            return half_stem, half_stem, half_stem
+
+    stem = resolve_texture_stem(name)
+    if stem is None:
+        return None, None, None
+    top_stem = f"{stem}_top"
+    if _texture_b64(top_stem) is None:
+        top_stem = stem
+    return stem, top_stem, top_stem
 
 
 # ── binary world reading (same scheme as renderer.py / the C++ tools) ────────
@@ -414,12 +586,21 @@ def build_structures(buildings_world_path):
             name = trees_ids.get(rtype, f"unknown_{rtype}")
             shape = classify_shape(name)
             color, top_color = base_color(name)
-            kv = filtered_props(prop_kv.get(rprop, {}))
+            raw_kv = prop_kv.get(rprop, {})
+            kv = filtered_props(raw_kv)
             block = {"x": x, "y": y, "z": z, "n": name, "s": shape, "c": color}
             if top_color:
                 block["t"] = top_color
             if kv:
                 block["p"] = kv
+            side, top, bottom = block_face_stems(name, raw_kv)
+            if side:
+                tex = {"s": side}
+                if top != side:
+                    tex["t"] = top
+                if bottom != top:
+                    tex["b"] = bottom
+                block["tex"] = tex
             blocks.append(block)
         if blocks:
             structures.append(make_structure(comp_id, blocks))
@@ -451,6 +632,24 @@ def _is_texturable_wood(name):
     return hex_for_wood(name) is not None
 
 
+def _face_key(b, nx, ny, nz):
+    """Which material a given world-facing quad of a cube block should use,
+    encoded as a tagged string so the JS side knows whether it's a real
+    texture stem or a flat/procedural color fallback."""
+    tex = b.get("tex")
+    if tex:
+        axis = (b.get("p") or {}).get("axis", "y")
+        on_cap_axis = (nx != 0) if axis == "x" else (nz != 0) if axis == "z" else (ny != 0)
+        if on_cap_axis:
+            positive = nx > 0 or ny > 0 or nz > 0
+            stem = tex.get("t", tex["s"]) if positive else tex.get("b", tex.get("t", tex["s"]))
+            return f"tex:{stem}"
+        return f"tex:{tex['s']}"
+    if b.get("t") and (nx, ny, nz) == (0, 1, 0):
+        return f"col:{b['t']}"
+    return f"col:{b['c']}"
+
+
 def make_structure(comp_id, blocks):
     min_x = min(b["x"] for b in blocks); max_x = max(b["x"] for b in blocks)
     min_y = min(b["y"] for b in blocks); max_y = max(b["y"] for b in blocks)
@@ -460,22 +659,21 @@ def make_structure(comp_id, blocks):
     other_blocks = [b for b in blocks if b["s"] != "cube" or _is_texturable_wood(b["n"])]
     occupied = {(b["x"], b["y"], b["z"]) for b in cube_blocks}
 
-    # color hex -> (positions, normals, uvs), all flat float lists
+    # face key ("tex:<stem>" or "col:<hex>") -> (positions, normals, uvs)
     buckets = {}
 
-    def bucket(color):
-        if color not in buckets:
-            buckets[color] = ([], [], [])
-        return buckets[color]
+    def bucket(key):
+        if key not in buckets:
+            buckets[key] = ([], [], [])
+        return buckets[key]
 
     for b in cube_blocks:
         x, y, z = b["x"], b["y"], b["z"]
-        side_color = b["c"]
         for (nx, ny, nz), corners in _CUBE_FACES:
             if (x + nx, y + ny, z + nz) in occupied:
                 continue  # face touches another cube in this structure — hidden
-            face_color = b["t"] if (b.get("t") and (nx, ny, nz) == (0, 1, 0)) else side_color
-            pos, nrm, uv = bucket(face_color)
+            key = _face_key(b, nx, ny, nz)
+            pos, nrm, uv = bucket(key)
             verts = [(x + cx, y + cy, z + cz) for cx, cy, cz in corners]
             # two triangles per quad (0,1,2) and (0,2,3); normal is identical per vertex.
             # UV uses the two world-space axes the face doesn't point along, so a
@@ -492,7 +690,7 @@ def make_structure(comp_id, blocks):
                     else:
                         uv.extend((vx, vy))
 
-    cube_meshes = [{"color": color, "pos": pos, "nrm": nrm, "uv": uv} for color, (pos, nrm, uv) in buckets.items()]
+    cube_meshes = [{"key": key, "pos": pos, "nrm": nrm, "uv": uv} for key, (pos, nrm, uv) in buckets.items()]
 
     return {
         "id": comp_id,
@@ -503,11 +701,38 @@ def make_structure(comp_id, blocks):
     }
 
 
+def _collect_texture_atlas(structures):
+    """Every distinct real-texture stem referenced anywhere in `structures`,
+    base64-encoded once and shared across however many blocks/structures use
+    it — the JSON payload only pays for each PNG a single time."""
+    stems = set()
+    for s in structures:
+        for b in s["blocks"]:
+            tex = b.get("tex")
+            if tex:
+                stems.update(tex.values())
+        for cm in s["cubeMeshes"]:
+            if cm["key"].startswith("tex:"):
+                stems.add(cm["key"][len("tex:"):])
+    atlas = {}
+    for stem in stems:
+        b64 = _texture_b64(stem)
+        if b64:
+            atlas[stem] = b64
+    return atlas
+
+
 def write_viewer(structures, world_base, out_path):
     with open(TEMPLATE_PATH, encoding="utf-8") as f:
         template = f.read()
+    atlas = _collect_texture_atlas(structures)
     data_json = json.dumps(structures, separators=(",", ":"))
-    html = template.replace("__STRUCTURES_JSON__", data_json).replace("__WORLD_NAME__", world_base)
+    atlas_json = json.dumps(atlas, separators=(",", ":"))
+    html = (
+        template.replace("__STRUCTURES_JSON__", data_json)
+        .replace("__TEXTURE_ATLAS_JSON__", atlas_json)
+        .replace("__WORLD_NAME__", world_base)
+    )
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(html)
 
@@ -521,6 +746,11 @@ def main():
     if not os.path.isfile(path):
         print(f"ERROR: file not found: {path}")
         sys.exit(1)
+
+    _load_jar()
+    if _texture_zip is None:
+        print("  (no local Minecraft install found under %APPDATA%\\.minecraft\\versions — "
+              "falling back to procedural textures)")
 
     structures = build_structures(path)
     if not structures:

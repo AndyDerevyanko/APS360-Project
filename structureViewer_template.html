@@ -40,6 +40,7 @@
 
 <script>
   var STRUCTURES = __STRUCTURES_JSON__;
+  var TEXTURES = __TEXTURE_ATLAS_JSON__;
 </script>
 
 <script type="importmap">
@@ -215,6 +216,35 @@ function getTexturedMaterial(kind, hex) {
     m = new THREE.MeshLambertMaterial({ map: tex, color: 0xffffff, side: THREE.DoubleSide });
     matCache.set(key, m);
   }
+  return m;
+}
+
+// ── real Minecraft textures (extracted from the user's own local client jar
+// by structureViewer.py — see TEXTURES) take priority over the procedural
+// ones above wherever a stem was actually resolved; procedural stays as the
+// fallback for anything the extractor couldn't map (beds, some plants).
+
+const realTexCache = new Map();
+
+function getRealMaterial(stem) {
+  if (!stem || !TEXTURES[stem]) return null;
+  const key = 'real:' + stem;
+  let m = matCache.get(key);
+  if (m) return m;
+  let tex = realTexCache.get(stem);
+  if (!tex) {
+    const img = new Image();
+    tex = new THREE.Texture(img);
+    img.onload = () => { tex.needsUpdate = true; };
+    img.src = 'data:image/png;base64,' + TEXTURES[stem];
+    tex.magFilter = THREE.NearestFilter;
+    tex.minFilter = THREE.NearestFilter;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    realTexCache.set(stem, tex);
+  }
+  m = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide });
+  matCache.set(key, m);
   return m;
 }
 
@@ -486,17 +516,31 @@ function buildCross(grp, mat, x, y, z) {
 
 function buildBlock(grp, b) {
   const cx = b.x + 0.5, cy = b.y + 0.5, cz = b.z + 0.5;
+  const tex = b.tex; // {s,t,b} real-texture stems resolved server-side, or absent
+  const realSide = tex && getRealMaterial(tex.s);
   const wood = isWoodName(b.n);
-  const mat = wood ? getTexturedMaterial(isLogName(b.n) ? 'logSide' : 'plank', b.c) : getMaterial(b.c);
+  const mat = realSide || (wood ? getTexturedMaterial(isLogName(b.n) ? 'logSide' : 'plank', b.c) : getMaterial(b.c));
   const p = b.p || {};
 
   switch (b.s) {
     case 'cube':
-      if (wood && isLogName(b.n)) {
+      if (realSide) {
+        const axis = p.axis || 'y';
+        const topMat = (tex.t && getRealMaterial(tex.t)) || realSide;
+        const bottomMat = (tex.b && getRealMaterial(tex.b)) || topMat;
+        // BoxGeometry face order: [+x,-x,+y,-y,+z,-z] — top/bottom-distinct
+        // textures (log rings, grass top, ...) go on the two faces the
+        // block's axis points through, side texture wraps the other four.
+        let mats;
+        if (axis === 'x') mats = [topMat, bottomMat, realSide, realSide, realSide, realSide];
+        else if (axis === 'z') mats = [realSide, realSide, realSide, realSide, topMat, bottomMat];
+        else mats = [realSide, realSide, topMat, bottomMat, realSide, realSide];
+        const mesh = new THREE.Mesh(box(1, 1, 1), mats);
+        mesh.position.set(cx, cy, cz);
+        grp.add(mesh);
+      } else if (wood && isLogName(b.n)) {
         const axis = p.axis || 'y';
         const end = getTexturedMaterial('logEnd', b.c);
-        // BoxGeometry face order: [+x,-x,+y,-y,+z,-z] — rings go on the two
-        // faces the log's axis points through, bark wraps the other four.
         let mats;
         if (axis === 'x') mats = [end, end, mat, mat, mat, mat];
         else if (axis === 'z') mats = [mat, mat, mat, mat, end, end];
@@ -544,7 +588,7 @@ function buildBlock(grp, b) {
       break;
     }
     case 'bed': buildBed(grp, mat, b.x, b.y, b.z, p); break;
-    case 'rail': addMesh(grp, box(1, 0.0625, 1), getTexturedMaterial('rail', b.c), cx, b.y + 0.03125, cz); break;
+    case 'rail': addMesh(grp, box(1, 0.0625, 1), realSide || getTexturedMaterial('rail', b.c), cx, b.y + 0.03125, cz); break;
     case 'redstone': addMesh(grp, box(1, 0.0625, 1), mat, cx, b.y + 0.03125, cz); break;
     case 'lantern': buildLantern(grp, mat, b.x, b.y, b.z, p); break;
     case 'candle': addMesh(grp, box(0.125, 0.375, 0.125), mat, cx, b.y + 0.1875, cz); break;
@@ -617,7 +661,12 @@ function loadStructure(i) {
     geom.setAttribute('position', new THREE.Float32BufferAttribute(cm.pos, 3));
     geom.setAttribute('normal', new THREE.Float32BufferAttribute(cm.nrm, 3));
     geom.setAttribute('uv', new THREE.Float32BufferAttribute(cm.uv, 2));
-    const mesh = new THREE.Mesh(geom, getMaterial(cm.color));
+    // key is "tex:<stem>" (real texture) or "col:<hex>" (flat/procedural
+    // fallback — top-color faces and anything the extractor couldn't map).
+    const isTex = cm.key.startsWith('tex:');
+    const value = cm.key.slice(4);
+    const mat = (isTex && getRealMaterial(value)) || getMaterial(value);
+    const mesh = new THREE.Mesh(geom, mat);
     mesh.userData.ownGeometry = true;
     group.add(mesh);
   }
