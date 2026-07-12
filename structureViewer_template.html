@@ -649,7 +649,55 @@ function disposeGroup(g) {
   // every time the user clicks Next/Prev.
   g.traverse((obj) => {
     if (obj.isMesh && obj.userData.ownGeometry) obj.geometry.dispose();
+    if (obj.userData.ownMaterial) {
+      if (obj.material.map) obj.material.map.dispose();
+      obj.material.dispose();
+    }
   });
+}
+
+// ── AI feature markers (structureAI.py --viewer attaches s.markers) ──────────
+
+function makeLabelSprite(text) {
+  const canvas = document.createElement('canvas');
+  let ctx = canvas.getContext('2d');
+  ctx.font = 'bold 28px monospace';
+  const w = Math.ceil(ctx.measureText(text).width) + 24;
+  canvas.width = w;
+  canvas.height = 44;
+  ctx = canvas.getContext('2d'); // resizing the canvas resets its state
+  ctx.fillStyle = 'rgba(10,10,14,0.78)';
+  ctx.fillRect(0, 0, w, 44);
+  ctx.strokeStyle = '#ffcc33';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(0, 0, w, 44);
+  ctx.font = 'bold 28px monospace';
+  ctx.fillStyle = '#ffe9a8';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 12, 23);
+  const tex = new THREE.CanvasTexture(canvas);
+  const mat = new THREE.SpriteMaterial({ map: tex, depthTest: false });
+  const spr = new THREE.Sprite(mat);
+  spr.scale.set((w / 44) * 1.1, 1.1, 1);
+  spr.renderOrder = 999; // labels stay readable through walls
+  spr.userData.ownMaterial = true;
+  return spr;
+}
+
+function buildMarker(grp, m) {
+  const px = m.x + 0.5, py = m.y + 0.5, pz = m.z + 0.5;
+  const mat = new THREE.MeshBasicMaterial({ color: 0xffcc33 });
+  const pin = new THREE.Mesh(new THREE.OctahedronGeometry(0.32), mat);
+  pin.position.set(px, py + 1.35, pz);
+  pin.userData.ownGeometry = true;
+  pin.userData.ownMaterial = true;
+  grp.add(pin);
+  const stem = new THREE.Mesh(box(0.07, 0.85, 0.07), mat);
+  stem.position.set(px, py + 0.7, pz);
+  grp.add(stem);
+  const spr = makeLabelSprite(m.label || 'feature');
+  spr.position.set(px, py + 2.25, pz);
+  grp.add(spr);
 }
 
 function loadStructure(i) {
@@ -677,6 +725,7 @@ function loadStructure(i) {
     group.add(mesh);
   }
   for (const b of s.blocks) buildBlock(group, b);
+  if (s.markers) for (const m of s.markers) buildMarker(group, m);
 
   const [minX, minY, minZ, maxX, maxY, maxZ] = s.bbox;
   const ccx = (minX + maxX) / 2 + 0.5, ccy = (minY + maxY) / 2 + 0.5, ccz = (minZ + maxZ) / 2 + 0.5;
