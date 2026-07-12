@@ -243,7 +243,10 @@ function getRealMaterial(stem) {
     tex.wrapT = THREE.RepeatWrapping;
     realTexCache.set(stem, tex);
   }
-  m = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide });
+  // alphaTest makes the transparent texels in vanilla PNGs (trapdoor holes,
+  // door windows, glass, iron bars, ladder rungs) actually read as holes —
+  // without it the alpha channel is ignored and they render solid black.
+  m = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide, alphaTest: 0.5 });
   matCache.set(key, m);
   return m;
 }
@@ -378,7 +381,10 @@ function buildTrapdoor(grp, mat, x, y, z, p) {
     wrap.position.set(cx, y + 0.5, cz);
     wrap.rotation.y = facingYaw(facing);
     grp.add(wrap);
-    addMesh(wrap, box(1, 1, 0.1875), mat, 0, 0, 0.40625);
+    // vanilla trapdoor_open puts the panel at z 13..16 with facing=north
+    // unrotated — i.e. on the face OPPOSITE the facing direction (against
+    // the block it hinges on), so local -z here, not +z.
+    addMesh(wrap, box(1, 1, 0.1875), mat, 0, 0, -0.40625);
   }
 }
 
