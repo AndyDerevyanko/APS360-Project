@@ -1,0 +1,312 @@
+# structureAI.py — AI analysis stage. Runs AFTER buildingCatcher/structureViewer.
+#
+# For every detected structure it:
+#   * computes deterministic metadata (dimensions, palette, road/ramp geometry,
+#     top-surface contour) — plain scripting, no AI;
+#   * renders isometric views and asks a LOCAL vision model (Ollama) to classify
+#     the structure, describe it, flag problems, pick chop candidates, and place
+#     3D feature markers (entrances, staircases, shafts, ...);
+#   * exposes premade subroutines the model can invoke (missing-block check
+#     against the ORIGINAL world, hole detection) — the model never writes code,
+#     it only asks for a subroutine to run;
+#   * writes a portable per-structure JSON export (the artifact the city
+#     generator will consume) plus a combined report.
+#
+# Usage:
+#   python structureAI.py <base>_trees_buildings.world [--model qwen2.5vl:3b]
+#                         [--structures 1,4,7] [--no-ai] [--viewer]
+
+import argparse
+import base64
+import io
+import json
+import math
+import os
+import sys
+from collections import Counter, deque
+
+import structureViewer as sv
+
+
+# ── natural/unnatural classification ─────────────────────────────────────────
+# Python approximation of buildingCatcher's naturalByName. Used for chop
+# candidates and road stats; it doesn't have to match the C++ bit-for-bit
+# because the blocks we see here were already claimed as building members.
+
+_NATURAL_EXACT = {
+    "dirt", "grass_block", "coarse_dirt", "podzol", "rooted_dirt", "mud",
+    "packed_mud", "muddy_mangrove_roots", "mycelium", "farmland", "clay",
+    "gravel", "sand", "red_sand", "stone", "granite", "diorite", "andesite",
+    "deepslate", "tuff", "calcite", "bedrock", "water", "lava", "ice",
+    "packed_ice", "blue_ice", "frosted_ice", "snow", "snow_block",
+    "powder_snow", "netherrack", "soul_sand", "soul_soil", "basalt",
+    "smooth_basalt", "blackstone", "magma_block", "end_stone", "obsidian",
+    "crying_obsidian", "crimson_nylium", "warped_nylium", "moss_block",
+    "pale_moss_block", "dripstone_block", "pointed_dripstone",
+    "budding_amethyst", "amethyst_block", "raw_iron_block", "raw_copper_block",
+    "ancient_debris", "brown_mushroom_block", "red_mushroom_block",
+    "mushroom_stem", "tree_marker", "foliage_marker", "azalea_leaves",
+    "flowering_azalea_leaves",
+}
+
+
+def is_natural(name):
+    if name in _NATURAL_EXACT:
+        return True
+    if name.endswith("_ore") or name.endswith("_sapling"):
+        return True
+    if name.startswith("coral") or "_coral" in name:
+        return True
+    # the plant/vegetation billboards structureViewer already knows about
+    if sv.classify_shape(name) == "cross" and not name.endswith("_leaves"):
+        return True
+    return False
+
+
+# ── extraction ───────────────────────────────────────────────────────────────
+# Like sv.build_structures, but keeps EVERY block as a named record (the
+# viewer folds plain cubes into merged meshes, which loses per-block identity
+# we need here), and also loads the ORIGINAL pre-treeRemover world so the
+# missing-block subroutine can compare against ground truth.
+
+def extract(buildings_world_path):
+    paths = sv.derive_paths(buildings_world_path)
+    custom = sv.is_custom_world(buildings_world_path)
+
+    buildings_ids = sv.read_block_ids(paths["buildings_ids"])
+    marker_id = {v: k for k, v in buildings_ids.items()}.get("building_marker")
+    if marker_id is None:
+        raise ValueError("buildings.blockIds has no building_marker entry")
+
+    buildings_blocks = sv.read_world(buildings_world_path, custom)
+    trees_blocks = sv.read_world(paths["trees_world"], custom)
+    trees_ids = sv.read_block_ids(paths["trees_ids"])
+    prop_kv = sv.read_block_properties(paths["block_properties"])
+
+    components = {}
+    for coord, (btype, bprop) in buildings_blocks.items():
+        if btype == marker_id:
+            components.setdefault(bprop, []).append(coord)
+
+    structures = []
+    for comp_id in sorted(components):
+        blocks = []
+        for (x, y, z) in components[comp_id]:
+            real = trees_blocks.get((x, y, z))
+            if real is None:
+                continue
+            rtype, rprop = real
+            name = trees_ids.get(rtype, f"unknown_{rtype}")
+            blocks.append({
+                "x": x, "y": y, "z": z, "n": name,
+                "kv": prop_kv.get(rprop, {}),
+            })
+        if blocks:
+            structures.append({"id": comp_id, "blocks": blocks})
+
+    original = None
+    orig_world = paths["base"] + ".world"
+    orig_ids = paths["base"] + ".blockIds"
+    if os.path.isfile(orig_world) and os.path.isfile(orig_ids):
+        original = {
+            "blocks": sv.read_world(orig_world, sv.is_custom_world(orig_world)),
+            "ids": sv.read_block_ids(orig_ids),
+        }
+    return structures, original, paths
+
+
+# ── deterministic metadata ───────────────────────────────────────────────────
+
+def _principal_axis(cells):
+    """Dominant horizontal direction of a set of (x, z) cells as a unit
+    vector, via the 2x2 covariance eigenvector."""
+    n = len(cells)
+    mx = sum(c[0] for c in cells) / n
+    mz = sum(c[1] for c in cells) / n
+    cxx = sum((c[0] - mx) ** 2 for c in cells) / n
+    czz = sum((c[1] - mz) ** 2 for c in cells) / n
+    cxz = sum((c[0] - mx) * (c[1] - mz) for c in cells) / n
+    theta = 0.5 * math.atan2(2 * cxz, cxx - czz)
+    return (math.cos(theta), math.sin(theta)), (mx, mz)
+
+
+def _linear_fit(pairs):
+    """Least-squares slope of y over t, or 0.0 for a degenerate spread."""
+    n = len(pairs)
+    mt = sum(p[0] for p in pairs) / n
+    my = sum(p[1] for p in pairs) / n
+    var = sum((p[0] - mt) ** 2 for p in pairs)
+    if var < 1e-9:
+        return 0.0
+    return sum((p[0] - mt) * (p[1] - my) for p in pairs) / var
+
+
+def _connected_components(coords, connectivity=26):
+    coord_set = set(coords)
+    if connectivity == 26:
+        offs = [(dx, dy, dz) for dx in (-1, 0, 1) for dy in (-1, 0, 1)
+                for dz in (-1, 0, 1) if (dx, dy, dz) != (0, 0, 0)]
+    else:
+        offs = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)]
+    seen, comps = set(), []
+    for start in coord_set:
+        if start in seen:
+            continue
+        comp, dq = [], deque([start])
+        seen.add(start)
+        while dq:
+            c = dq.popleft()
+            comp.append(c)
+            for dx, dy, dz in offs:
+                nb = (c[0] + dx, c[1] + dy, c[2] + dz)
+                if nb in coord_set and nb not in seen:
+                    seen.add(nb)
+                    dq.append(nb)
+        comps.append(comp)
+    return comps
+
+
+_RAMP_SHAPES = {"stair", "slab"}
+_ROAD_SURFACES = (
+    "dirt_path", "grass_path", "gravel", "cobblestone", "stone_bricks",
+    "smooth_stone", "concrete", "planks", "bricks", "andesite", "deepslate_tile",
+    "mud_brick", "packed_mud", "sandstone", "terracotta",
+)
+
+
+def _is_road_surface(name):
+    return any(s in name for s in _ROAD_SURFACES) or name.endswith("_slab")
+
+
+def compute_metadata(struct):
+    blocks = struct["blocks"]
+    xs = [b["x"] for b in blocks]
+    ys = [b["y"] for b in blocks]
+    zs = [b["z"] for b in blocks]
+    bbox = [min(xs), min(ys), min(zs), max(xs), max(ys), max(zs)]
+    size_x, size_y, size_z = (bbox[3] - bbox[0] + 1, bbox[4] - bbox[1] + 1,
+                              bbox[5] - bbox[2] + 1)
+
+    palette = Counter(b["n"] for b in blocks)
+    natural_count = sum(c for n, c in palette.items() if is_natural(n))
+
+    # top-surface contour: highest block per footprint column
+    heightmap = {}
+    for b in blocks:
+        key = (b["x"], b["z"])
+        if key not in heightmap or b["y"] > heightmap[key]:
+            heightmap[key] = b["y"]
+    footprint = list(heightmap.keys())
+
+    (ax, az), (mx, mz) = _principal_axis(footprint)
+
+    # project footprint onto the axis (t) and its perpendicular (u)
+    slices = {}
+    t_y_pairs = []
+    for (x, z) in footprint:
+        t = (x - mx) * ax + (z - mz) * az
+        u = -(x - mx) * az + (z - mz) * ax
+        slices.setdefault(round(t), []).append(u)
+        t_y_pairs.append((t, heightmap[(x, z)]))
+
+    widths = [max(us) - min(us) + 1 for us in slices.values()]
+    widths.sort()
+    width_mean = sum(widths) / len(widths)
+    length = max(s for s in slices) - min(s for s in slices) + 1
+
+    surface_slope = _linear_fit(t_y_pairs)
+
+    # endpoints: centroid of the extreme slices along the principal axis
+    def _slice_centroid(t_key):
+        cells = [(x, z) for (x, z) in footprint
+                 if round((x - mx) * ax + (z - mz) * az) == t_key]
+        cx = round(sum(c[0] for c in cells) / len(cells))
+        cz = round(sum(c[1] for c in cells) / len(cells))
+        return [cx, heightmap.get((cx, cz), bbox[1]), cz]
+
+    t_min, t_max = min(slices), max(slices)
+    endpoints = [_slice_centroid(t_min), _slice_centroid(t_max)]
+
+    # ramp/stair runs: connected clusters of stairs+slabs with real rise
+    ramp_coords = [(b["x"], b["y"], b["z"]) for b in blocks
+                   if sv.classify_shape(b["n"]) in _RAMP_SHAPES]
+    ramps = []
+    for comp in _connected_components(ramp_coords):
+        if len(comp) < 3:
+            continue
+        rise = max(c[1] for c in comp) - min(c[1] for c in comp)
+        if rise < 1:
+            continue
+        flat = [(c[0], c[2]) for c in comp]
+        (rax, raz), (rmx, rmz) = _principal_axis(flat)
+        ts = [(c[0] - rmx) * rax + (c[2] - rmz) * raz for c in comp]
+        run = max(ts) - min(ts)
+        angle = math.degrees(math.atan2(rise, run)) if run > 0 else 90.0
+        lowest = min(comp, key=lambda c: c[1])
+        highest = max(comp, key=lambda c: c[1])
+        ramps.append({
+            "blocks": len(comp), "rise": rise, "run": round(run, 2),
+            "slope": round(rise / run, 3) if run > 0 else None,
+            "angle_deg": round(angle, 1),
+            "bottom": list(lowest), "top": list(highest),
+        })
+
+    # road heuristic: low, long, flat-ish, dominated by road surface material
+    unnatural = [(n, c) for n, c in palette.items() if not is_natural(n)]
+    main_material = max(unnatural, key=lambda p: p[1])[0] if unnatural else \
+        palette.most_common(1)[0][0]
+    road_surface_share = sum(c for n, c in palette.items()
+                             if _is_road_surface(n)) / len(blocks)
+    aspect = length / max(width_mean, 1.0)
+    road_like = (size_y <= 4 and aspect >= 3.0 and road_surface_share >= 0.5)
+
+    meta = {
+        "bbox": bbox,
+        "size": [size_x, size_y, size_z],
+        "block_count": len(blocks),
+        "natural_blocks": natural_count,
+        "palette_top": palette.most_common(12),
+        "main_material": main_material,
+        "footprint_cells": len(footprint),
+        "density": round(len(blocks) / (size_x * size_y * size_z), 3),
+        "principal_axis": [round(ax, 3), round(az, 3)],
+        "length_along_axis": length,
+        "width": {"mean": round(width_mean, 2), "min": widths[0],
+                  "max": widths[-1],
+                  "median": widths[len(widths) // 2]},
+        "lanes_estimate": max(1, round(width_mean / 4)),
+        "endpoints": endpoints,
+        "surface_slope": round(surface_slope, 4),
+        "surface_angle_deg": round(math.degrees(math.atan(surface_slope)), 1),
+        "height_range_top_surface": [min(heightmap.values()), max(heightmap.values())],
+        "ramps": ramps,
+        "road_like": road_like,
+        "road_surface_share": round(road_surface_share, 3),
+    }
+    return meta
+
+
+# ── CLI (grows as later stages land) ─────────────────────────────────────────
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("world", help="<base>_trees_buildings.world")
+    ap.add_argument("--structures", help="comma-separated structure ids to analyze")
+    args = ap.parse_args()
+
+    structures, original, paths = extract(args.world)
+    wanted = None
+    if args.structures:
+        wanted = {int(s) for s in args.structures.split(",")}
+
+    for s in structures:
+        if wanted and s["id"] not in wanted:
+            continue
+        meta = compute_metadata(s)
+        print(f"structure {s['id']}: {meta['block_count']} blocks, "
+              f"size {meta['size']}, main={meta['main_material']}, "
+              f"road_like={meta['road_like']}, ramps={len(meta['ramps'])}")
+
+
+if __name__ == "__main__":
+    main()
