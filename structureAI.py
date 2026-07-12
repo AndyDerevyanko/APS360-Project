@@ -286,6 +286,131 @@ def compute_metadata(struct):
     return meta
 
 
+# ── isometric renders for the vision model ───────────────────────────────────
+# Painter's-algorithm 2:1 dimetric projection. The model only needs the overall
+# form, so every block is drawn as a flat-shaded cube in its structureViewer
+# palette color; textures/shapes would just be noise at this scale.
+
+IMG_SIZE = 640
+
+
+def _hex_rgb(hx):
+    return tuple(int(hx[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def _shade(rgb, f):
+    return tuple(min(255, int(c * f)) for c in rgb)
+
+
+def _rotate_cells(blocks, rot, bbox):
+    sx = bbox[3] - bbox[0]
+    sz = bbox[5] - bbox[2]
+    out = []
+    for b in blocks:
+        x, z = b["x"] - bbox[0], b["z"] - bbox[2]
+        if rot == 1:
+            x, z = z, sx - x
+        elif rot == 2:
+            x, z = sx - x, sz - z
+        elif rot == 3:
+            x, z = sz - z, x
+        out.append((x, b["y"] - bbox[1], z, b["n"]))
+    return out
+
+
+def render_iso(struct, bbox, rot):
+    from PIL import Image, ImageDraw
+
+    cells = _rotate_cells(struct["blocks"], rot, bbox)
+    size_x = max(c[0] for c in cells) + 1
+    size_y = max(c[1] for c in cells) + 1
+    size_z = max(c[2] for c in cells) + 1
+
+    pad = 20
+    width_units = size_x + size_z
+    height_units = (size_x + size_z) / 2 + size_y
+    s = min((IMG_SIZE - 2 * pad) / width_units,
+            (IMG_SIZE - 2 * pad) / height_units)
+    s = max(3.0, min(24.0, s))
+
+    def proj(x, y, z):
+        return ((x - z) * s, (x + z) * s * 0.5 - y * s)
+
+    px_all = [proj(x + dx, y + dy, z + dz)
+              for (x, y, z, _) in cells for dx in (0, 1) for dy in (0, 1) for dz in (0, 1)]
+    min_px = min(p[0] for p in px_all)
+    min_py = min(p[1] for p in px_all)
+    w = int(max(p[0] for p in px_all) - min_px) + 2 * pad
+    h = int(max(p[1] for p in px_all) - min_py) + 2 * pad
+
+    img = Image.new("RGB", (w, h), (24, 24, 30))
+    draw = ImageDraw.Draw(img)
+
+    def pt(x, y, z):
+        px, py = proj(x, y, z)
+        return (px - min_px + pad, py - min_py + pad)
+
+    outline_ok = s >= 6
+    for (x, y, z, name) in sorted(cells, key=lambda c: (c[0] + c[2], c[1])):
+        rgb = _hex_rgb(sv.base_color(name)[0])
+        faces = (
+            (_shade(rgb, 1.25), [pt(x, y + 1, z), pt(x + 1, y + 1, z),
+                                 pt(x + 1, y + 1, z + 1), pt(x, y + 1, z + 1)]),
+            (_shade(rgb, 0.85), [pt(x + 1, y, z), pt(x + 1, y + 1, z),
+                                 pt(x + 1, y + 1, z + 1), pt(x + 1, y, z + 1)]),
+            (_shade(rgb, 0.65), [pt(x, y, z + 1), pt(x, y + 1, z + 1),
+                                 pt(x + 1, y + 1, z + 1), pt(x + 1, y, z + 1)]),
+        )
+        for color, poly in faces:
+            draw.polygon(poly, fill=color,
+                         outline=_shade(rgb, 0.45) if outline_ok else None)
+
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
+
+
+def render_top(struct, bbox):
+    from PIL import Image, ImageDraw
+
+    heightmap = {}
+    top_name = {}
+    for b in struct["blocks"]:
+        key = (b["x"] - bbox[0], b["z"] - bbox[2])
+        if key not in heightmap or b["y"] > heightmap[key]:
+            heightmap[key] = b["y"]
+            top_name[key] = b["n"]
+
+    size_x = bbox[3] - bbox[0] + 1
+    size_z = bbox[5] - bbox[2] + 1
+    cell = max(2, min(24, (IMG_SIZE - 40) // max(size_x, size_z)))
+    y_lo, y_hi = min(heightmap.values()), max(heightmap.values())
+    span = max(1, y_hi - y_lo)
+
+    img = Image.new("RGB", (size_x * cell + 40, size_z * cell + 40), (24, 24, 30))
+    draw = ImageDraw.Draw(img)
+    for (cx, cz), y in heightmap.items():
+        rgb = _hex_rgb(sv.base_color(top_name[(cx, cz)])[0])
+        f = 0.55 + 0.45 * (y - y_lo) / span
+        x0, z0 = 20 + cx * cell, 20 + cz * cell
+        draw.rectangle([x0, z0, x0 + cell - 1, z0 + cell - 1], fill=_shade(rgb, f))
+
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
+
+
+def render_views(struct, meta):
+    """(label, png_bytes) views handed to the model: two opposite isometric
+    corners plus a straight-down footprint."""
+    bbox = meta["bbox"]
+    return [
+        ("isometric view A", render_iso(struct, bbox, 0)),
+        ("isometric view B (opposite corner)", render_iso(struct, bbox, 2)),
+        ("top-down footprint (brighter = higher)", render_top(struct, bbox)),
+    ]
+
+
 # ── CLI (grows as later stages land) ─────────────────────────────────────────
 
 def main():
