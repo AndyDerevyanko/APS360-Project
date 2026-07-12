@@ -104,15 +104,16 @@ def extract(buildings_world_path):
         if blocks:
             structures.append({"id": comp_id, "blocks": blocks})
 
-    original = None
-    orig_world = paths["base"] + ".world"
-    orig_ids = paths["base"] + ".blockIds"
-    if os.path.isfile(orig_world) and os.path.isfile(orig_ids):
-        original = {
-            "blocks": sv.read_world(orig_world, sv.is_custom_world(orig_world)),
-            "ids": sv.read_block_ids(orig_ids),
-        }
-    return structures, original, paths
+    # the _trees world is "the real world minus trees" — the right ground truth
+    # for the missing-block subroutine (the RAW original still contains every
+    # tree, which would flood any adjacency check with false missing-log hits).
+    ctx = {
+        "paths": paths,
+        "world_blocks": trees_blocks,
+        "world_ids": trees_ids,
+        "claimed": {(b["x"], b["y"], b["z"]) for s in structures for b in s["blocks"]},
+    }
+    return structures, ctx
 
 
 # ── deterministic metadata ───────────────────────────────────────────────────
@@ -411,6 +412,200 @@ def render_views(struct, meta):
     ]
 
 
+# ── premade subroutines (the AI can request these; it never writes code) ─────
+
+_ORTHO = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)]
+
+
+def check_missing_blocks(struct, ctx):
+    """Blocks that exist in the real world, touch this structure, look
+    player-made, but were NOT claimed for it — i.e. pieces buildingCatcher
+    missed. Grows through the unclaimed region so a whole cut-off wing is
+    reported, not just its contact face."""
+    world = ctx["world_blocks"]
+    ids = ctx["world_ids"]
+    struct_cells = {(b["x"], b["y"], b["z"]) for b in struct["blocks"]}
+
+    def unclaimed_unnatural(c):
+        rec = world.get(c)
+        if rec is None or c in struct_cells:
+            return None
+        name = ids.get(rec[0], "")
+        return name if name and not is_natural(name) else None
+
+    cap = max(200, len(struct_cells))
+    found, dq = {}, deque()
+    for c in struct_cells:
+        for dx, dy, dz in _ORTHO:
+            nb = (c[0] + dx, c[1] + dy, c[2] + dz)
+            if nb not in found:
+                name = unclaimed_unnatural(nb)
+                if name:
+                    found[nb] = name
+                    dq.append(nb)
+    truncated = False
+    while dq:
+        c = dq.popleft()
+        if len(found) >= cap:
+            truncated = True
+            break
+        for dx, dy, dz in _ORTHO:
+            nb = (c[0] + dx, c[1] + dy, c[2] + dz)
+            if nb not in found:
+                name = unclaimed_unnatural(nb)
+                if name:
+                    found[nb] = name
+                    dq.append(nb)
+
+    names = Counter(found.values())
+    sample = [list(c) + [n] for c, n in sorted(found.items())[:20]]
+    return {
+        "missing_count": len(found),
+        "truncated": truncated,
+        "by_type": names.most_common(10),
+        "sample_positions": sample,
+    }
+
+
+def find_holes(struct, ctx):
+    """Single-cell gaps in the structure's shell: air in the REAL world too
+    (so genuinely absent, not just unclaimed). A punched-out membrane cell is
+    flanked on OPPOSITE sides along at least two axes — an interior corner
+    (floor + ceiling + two adjacent walls) only manages one opposite pair, so
+    it doesn't false-positive."""
+    world = ctx["world_blocks"]
+    struct_cells = {(b["x"], b["y"], b["z"]) for b in struct["blocks"]}
+    candidates = set()
+    for c in struct_cells:
+        for dx, dy, dz in _ORTHO:
+            nb = (c[0] + dx, c[1] + dy, c[2] + dz)
+            if nb not in struct_cells and nb not in world:
+                candidates.add(nb)
+    holes = []
+    for (x, y, z) in candidates:
+        pairs = sum(
+            (x + dx, y + dy, z + dz) in struct_cells
+            and (x - dx, y - dy, z - dz) in struct_cells
+            for dx, dy, dz in ((1, 0, 0), (0, 1, 0), (0, 0, 1))
+        )
+        if pairs >= 2:
+            holes.append({"pos": [x, y, z], "opposite_pairs": pairs})
+    holes.sort(key=lambda h: -h["opposite_pairs"])
+    return {"hole_count": len(holes), "holes": holes[:20]}
+
+
+SUBROUTINES = {
+    "check_missing_blocks": check_missing_blocks,
+    "find_holes": find_holes,
+}
+
+
+# ── feature candidates (precomputed hints the AI turns into markers) ─────────
+
+def find_feature_candidates(struct, meta):
+    blocks = struct["blocks"]
+    cells = {(b["x"], b["y"], b["z"]) for b in blocks}
+    cands = []
+
+    for b in blocks:
+        if b["n"].endswith("_door") and b["kv"].get("half") != "upper":
+            cands.append({"kind": "entrance", "pos": [b["x"], b["y"], b["z"]],
+                          "detail": f"{b['n']} facing {b['kv'].get('facing', '?')}"})
+        elif b["n"].endswith("_fence_gate"):
+            cands.append({"kind": "gate", "pos": [b["x"], b["y"], b["z"]],
+                          "detail": b["n"]})
+
+    for r in meta["ramps"]:
+        cands.append({"kind": "staircase_or_ramp", "pos": r["bottom"],
+                      "detail": f"rise {r['rise']}, angle {r['angle_deg']} deg, "
+                                f"top at {r['top']}"})
+
+    ladder_cols = [(b["x"], b["y"], b["z"]) for b in blocks if b["n"] == "ladder"]
+    for comp in _connected_components(ladder_cols, connectivity=6):
+        if len(comp) >= 2:
+            bottom = min(comp, key=lambda c: c[1])
+            cands.append({"kind": "ladder_column", "pos": list(bottom),
+                          "detail": f"height {len(comp)} (fire-escape/shaft candidate)"})
+
+    # enclosed vertical air shafts: air columns >=3 tall walled on all 4 sides
+    bbox = meta["bbox"]
+    shaft_cells = []
+    for x in range(bbox[0], bbox[3] + 1):
+        for z in range(bbox[2], bbox[5] + 1):
+            for y in range(bbox[1], bbox[4] + 1):
+                c = (x, y, z)
+                if c in cells:
+                    continue
+                walls = sum((x + dx, y, z + dz) in cells
+                            for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+                if walls == 4:
+                    shaft_cells.append(c)
+    for comp in _connected_components(shaft_cells, connectivity=6):
+        height = max(c[1] for c in comp) - min(c[1] for c in comp) + 1
+        if height >= 3:
+            bottom = min(comp, key=lambda c: c[1])
+            cands.append({"kind": "vertical_shaft", "pos": list(bottom),
+                          "detail": f"enclosed air column, height {height} "
+                                    f"(elevator-shaft candidate)"})
+
+    rails = [(b["x"], b["y"], b["z"]) for b in blocks if b["n"].endswith("rail")]
+    if rails:
+        lo = min(rails)
+        hi = max(rails)
+        cands.append({"kind": "rail_line", "pos": list(lo),
+                      "detail": f"{len(rails)} rail blocks, runs to {list(hi)}"})
+
+    if meta["road_like"]:
+        cands.append({"kind": "road_start", "pos": meta["endpoints"][0],
+                      "detail": f"width ~{meta['width']['mean']}, "
+                                f"{meta['lanes_estimate']} lane(s), "
+                                f"main material {meta['main_material']}"})
+        cands.append({"kind": "road_end", "pos": meta["endpoints"][1],
+                      "detail": "other end of the road/walkway"})
+
+    return cands
+
+
+# ── chop candidates (the AI picks; the script executes) ─────────────────────
+
+def find_chop_candidates(struct):
+    blocks = struct["blocks"]
+    by_coord = {(b["x"], b["y"], b["z"]): b for b in blocks}
+
+    cands = []
+
+    natural_cells = [c for c, b in by_coord.items() if is_natural(b["n"])]
+    for comp in _connected_components(natural_cells):
+        names = Counter(by_coord[c]["n"] for c in comp)
+        cands.append({
+            "cells": comp,
+            "reason": f"absorbed natural terrain ({len(comp)} blocks: "
+                      f"{', '.join(f'{n} x{k}' for n, k in names.most_common(3))})",
+        })
+
+    # dangling islands: unnatural parts only connected through natural blocks
+    unnatural_cells = [c for c, b in by_coord.items() if not is_natural(b["n"])]
+    comps = _connected_components(unnatural_cells)
+    if len(comps) > 1:
+        comps.sort(key=len, reverse=True)
+        for comp in comps[1:]:
+            names = Counter(by_coord[c]["n"] for c in comp)
+            cands.append({
+                "cells": comp,
+                "reason": f"disconnected island ({len(comp)} blocks: "
+                          f"{', '.join(f'{n} x{k}' for n, k in names.most_common(3))})",
+            })
+
+    cands.sort(key=lambda c: -len(c["cells"]))
+    cands = cands[:12]
+    for i, c in enumerate(cands):
+        c["id"] = f"c{i}"
+        c["size"] = len(c["cells"])
+        c["centroid"] = [round(sum(p[j] for p in c["cells"]) / len(c["cells"]))
+                         for j in range(3)]
+    return cands
+
+
 # ── CLI (grows as later stages land) ─────────────────────────────────────────
 
 def main():
@@ -419,7 +614,7 @@ def main():
     ap.add_argument("--structures", help="comma-separated structure ids to analyze")
     args = ap.parse_args()
 
-    structures, original, paths = extract(args.world)
+    structures, ctx = extract(args.world)
     wanted = None
     if args.structures:
         wanted = {int(s) for s in args.structures.split(",")}
@@ -428,9 +623,15 @@ def main():
         if wanted and s["id"] not in wanted:
             continue
         meta = compute_metadata(s)
+        missing = check_missing_blocks(s, ctx)
+        holes = find_holes(s, ctx)
+        feats = find_feature_candidates(s, meta)
+        chops = find_chop_candidates(s)
         print(f"structure {s['id']}: {meta['block_count']} blocks, "
               f"size {meta['size']}, main={meta['main_material']}, "
-              f"road_like={meta['road_like']}, ramps={len(meta['ramps'])}")
+              f"road_like={meta['road_like']}, ramps={len(meta['ramps'])}, "
+              f"missing={missing['missing_count']}, holes={holes['hole_count']}, "
+              f"features={len(feats)}, chop_cands={len(chops)}")
 
 
 if __name__ == "__main__":
