@@ -182,9 +182,16 @@ def block_face_stems(name, kv):
     stem = resolve_texture_stem(name)
     if stem is None:
         return None, None, None
-    top_stem = f"{stem}_top"
-    if _texture_b64(top_stem) is None:
-        top_stem = stem
+    top_stem = stem
+    if "axis" in kv:
+        # only true rotatable pillars (logs, hay bales, quartz/purpur pillars,
+        # basalt, deepslate, ...) actually have an axis property — a "_top"
+        # file existing for some OTHER reason (anvil_top, furnace_top,
+        # crafting_table_top: different textures for unrelated non-cube
+        # shapes) must not get smeared across a plain cube's end faces.
+        candidate = f"{stem}_top"
+        if _texture_b64(candidate) is not None:
+            top_stem = candidate
     return stem, top_stem, top_stem
 
 
