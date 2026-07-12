@@ -731,10 +731,25 @@ def _face_key(b, nx, ny, nz):
     return f"col:{b['c']}"
 
 
+_CONNECT_DIRS = (("north", 0, -1), ("south", 0, 1), ("west", -1, 0), ("east", 1, 0))
+
+
 def make_structure(comp_id, blocks):
     min_x = min(b["x"] for b in blocks); max_x = max(b["x"] for b in blocks)
     min_y = min(b["y"] for b in blocks); max_y = max(b["y"] for b in blocks)
     min_z = min(b["z"] for b in blocks); max_z = max(b["z"] for b in blocks)
+
+    # fence/wall/pane blockstates carry the REAL vanilla connection flags (true
+    # even toward a neighbor that isn't part of this extracted structure, e.g.
+    # absorbed into a different building or dropped as natural terrain) — a
+    # rail/arm rendered purely off that flag reaches toward geometry that was
+    # never drawn, reading as a stub branching into empty air. Gate the flag
+    # with whether this structure actually has a block at that position.
+    full_positions = {(b["x"], b["y"], b["z"]) for b in blocks}
+    for b in blocks:
+        if b["s"] in ("fence", "wall", "pane"):
+            x, y, z = b["x"], b["y"], b["z"]
+            b["nb"] = {d: (x + dx, y, z + dz) in full_positions for d, dx, dz in _CONNECT_DIRS}
 
     cube_blocks = [b for b in blocks if b["s"] == "cube" and not _is_texturable_wood(b["n"])]
     other_blocks = [b for b in blocks if b["s"] != "cube" or _is_texturable_wood(b["n"])]

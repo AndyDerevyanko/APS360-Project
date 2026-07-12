@@ -25,6 +25,12 @@
   #counter { min-width: 130px; }
   #blockCount { opacity: 0.7; margin-left: auto; }
   #hint { position: fixed; bottom: 8px; left: 16px; color: #ababab; font: 12px Segoe UI, Arial, sans-serif; z-index: 10; }
+  #pickInfo {
+    position: fixed; bottom: 8px; right: 16px; z-index: 10;
+    background: rgba(20,20,24,0.78); color: #ffe9a8;
+    font: 13px Segoe UI, Arial, sans-serif; padding: 6px 12px; border-radius: 4px;
+    display: none;
+  }
 </style>
 </head>
 <body>
@@ -35,7 +41,8 @@
   <button id="nextBtn">Next &rarr;</button>
   <span id="blockCount"></span>
 </div>
-<div id="hint">Drag: rotate &middot; Scroll: zoom &middot; Right-drag: pan &middot; Arrow keys: prev/next structure</div>
+<div id="hint">Drag: rotate &middot; Scroll: zoom &middot; Right-drag: pan &middot; Arrow keys: prev/next structure &middot; Click: identify block</div>
+<div id="pickInfo"></div>
 <div id="viewport"></div>
 
 <script>
@@ -58,6 +65,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 let scene, camera, renderer, controls, group;
 let idx = 0;
+const raycaster = new THREE.Raycaster();
+const pickPos = new THREE.Vector2();
 const geomCache = new Map();
 const matCache = new Map();
 
@@ -254,7 +263,27 @@ function getRealMaterial(stem) {
 function box(w, h, d) {
   const key = 'b:' + w + ',' + h + ',' + d;
   let g = geomCache.get(key);
-  if (!g) { g = new THREE.BoxGeometry(w, h, d); geomCache.set(key, g); }
+  if (!g) {
+    g = new THREE.BoxGeometry(w, h, d);
+    // BoxGeometry always emits 0..1 UVs per face no matter the box's actual
+    // size, so a shared cached material (getRealMaterial keys purely on
+    // texture stem, reused across every box size) stretches its 1x1 texture
+    // to fit — a stone texture squeezed onto a fence/wall post's thin arm
+    // reads as smeared/wrong. Rescale each face's UVs to this box's own
+    // world dimensions so the texture tiles at 1 unit per tile regardless of
+    // box proportions (BoxGeometry face order: +x,-x,+y,-y,+z,-z).
+    const uv = g.attributes.uv;
+    const scales = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
+    for (let face = 0; face < 6; face++) {
+      const [su, sv] = scales[face];
+      for (let v = 0; v < 4; v++) {
+        const i = face * 4 + v;
+        uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv);
+      }
+    }
+    uv.needsUpdate = true;
+    geomCache.set(key, g);
+  }
   return g;
 }
 
@@ -317,7 +346,7 @@ function buildStair(grp, mat, x, y, z, p) {
   }
 }
 
-function buildFenceLike(grp, mat, x, y, z, p, cfg) {
+function buildFenceLike(grp, mat, x, y, z, p, cfg, nb) {
   const cx = x + 0.5, cz = z + 0.5;
   const showPost = !cfg.wallMode || p.up !== 'false';
   if (showPost) addMesh(grp, box(cfg.postW, cfg.postH, cfg.postW), mat, cx, y + cfg.postH / 2, cz);
@@ -333,7 +362,10 @@ function buildFenceLike(grp, mat, x, y, z, p, cfg) {
   const dirs = [['north', 0, -1], ['south', 0, 1], ['west', -1, 0], ['east', 1, 0]];
   for (const [key, dx, dz] of dirs) {
     const v = p[key];
-    const connected = cfg.wallMode ? (v !== undefined && v !== 'none') : (v === 'true');
+    let connected = cfg.wallMode ? (v !== undefined && v !== 'none') : (v === 'true');
+    // the real blockstate flag can point at a neighbor this rendered structure
+    // never claimed — don't draw a rail/arm stub reaching into empty space.
+    if (connected && nb && nb[key] === false) connected = false;
     if (!connected) continue;
     const w = dx !== 0 ? armLen : cfg.postW;
     const d = dz !== 0 ? armLen : cfg.postW;
@@ -550,6 +582,7 @@ function buildCross(grp, mat, x, y, z) {
 }
 
 function buildBlock(grp, b) {
+  const startLen = grp.children.length;
   const cx = b.x + 0.5, cy = b.y + 0.5, cz = b.z + 0.5;
   const tex = b.tex; // {s,t,b} real-texture stems resolved server-side, or absent
   const realSide = tex && getRealMaterial(tex.s);
@@ -602,9 +635,9 @@ function buildBlock(grp, b) {
       break;
     }
     case 'stair': buildStair(grp, mat, b.x, b.y, b.z, p); break;
-    case 'fence': buildFenceLike(grp, mat, b.x, b.y, b.z, p, { postW: 0.25, postH: 1.0, railH: 0.1875, railOffsets: [0.46875, 0.84375] }); break;
-    case 'wall': buildFenceLike(grp, mat, b.x, b.y, b.z, p, { postW: 0.5, postH: 0.875, armH: 0.875, armYOff: -0.0625, wallMode: true }); break;
-    case 'pane': buildFenceLike(grp, mat, b.x, b.y, b.z, p, { postW: 0.125, postH: 1.0, armH: 1.0, armYOff: 0.0 }); break;
+    case 'fence': buildFenceLike(grp, mat, b.x, b.y, b.z, p, { postW: 0.25, postH: 1.0, railH: 0.1875, railOffsets: [0.46875, 0.84375] }, b.nb); break;
+    case 'wall': buildFenceLike(grp, mat, b.x, b.y, b.z, p, { postW: 0.5, postH: 0.875, armH: 0.875, armYOff: -0.0625, wallMode: true }, b.nb); break;
+    case 'pane': buildFenceLike(grp, mat, b.x, b.y, b.z, p, { postW: 0.125, postH: 1.0, armH: 1.0, armYOff: 0.0 }, b.nb); break;
     case 'fence_gate': buildFenceGate(grp, mat, b.x, b.y, b.z, p); break;
     case 'door': buildDoor(grp, mat, b.x, b.y, b.z, p); break;
     case 'trapdoor': buildTrapdoor(grp, mat, b.x, b.y, b.z, p); break;
@@ -637,6 +670,10 @@ function buildBlock(grp, b) {
     case 'mushroom_block': buildMushroomBlock(grp, mat, b.x, b.y, b.z, b.tex6); break;
     default: addMesh(grp, box(1, 1, 1), mat, cx, cy, cz);
   }
+
+  for (let i = startLen; i < grp.children.length; i++) {
+    grp.children[i].traverse((o) => { if (o.isMesh) o.userData.blockName = b.n; });
+  }
 }
 
 // ── scene plumbing ───────────────────────────────────────────────────────
@@ -668,6 +705,20 @@ function init() {
     if (e.key === 'ArrowRight') loadStructure(idx + 1);
     if (e.key === 'ArrowLeft') loadStructure(idx - 1);
   });
+  renderer.domElement.addEventListener('click', onPick);
+}
+
+function onPick(e) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  pickPos.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  pickPos.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pickPos, camera);
+  const hits = raycaster.intersectObjects(group ? group.children : [], true);
+  const info = document.getElementById('pickInfo');
+  const hit = hits.find((h) => h.object.userData && h.object.userData.blockName);
+  if (!hit) { info.style.display = 'none'; return; }
+  info.textContent = hit.object.userData.blockName;
+  info.style.display = 'block';
 }
 
 function onResize() {
