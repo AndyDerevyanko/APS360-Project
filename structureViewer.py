@@ -760,7 +760,7 @@ def make_structure(comp_id, blocks):
 
     def bucket(key):
         if key not in buckets:
-            buckets[key] = ([], [], [])
+            buckets[key] = ([], [], [], [])
         return buckets[key]
 
     for b in cube_blocks:
@@ -769,7 +769,7 @@ def make_structure(comp_id, blocks):
             if (x + nx, y + ny, z + nz) in occupied:
                 continue  # face touches another cube in this structure — hidden
             key = _face_key(b, nx, ny, nz)
-            pos, nrm, uv = bucket(key)
+            pos, nrm, uv, names = bucket(key)
             verts = [(x + cx, y + cy, z + cz) for cx, cy, cz in corners]
             # two triangles per quad (0,1,2) and (0,2,3); normal is identical per vertex.
             # UV uses the two world-space axes the face doesn't point along, so a
@@ -785,8 +785,17 @@ def make_structure(comp_id, blocks):
                         uv.extend((vx, vz))
                     else:
                         uv.extend((vx, vy))
+                # cube blocks are merged into one shared BufferGeometry per material
+                # bucket for render performance, so unlike other_blocks they can't be
+                # tagged as individual THREE objects — instead each triangle records
+                # its source block name, keyed by raycast faceIndex (= triangle index
+                # for non-indexed geometry) so click-to-inspect still works on them.
+                names.append(b["n"])
 
-    cube_meshes = [{"key": key, "pos": pos, "nrm": nrm, "uv": uv} for key, (pos, nrm, uv) in buckets.items()]
+    cube_meshes = [
+        {"key": key, "pos": pos, "nrm": nrm, "uv": uv, "names": names}
+        for key, (pos, nrm, uv, names) in buckets.items()
+    ]
 
     return {
         "id": comp_id,

@@ -715,9 +715,14 @@ function onPick(e) {
   raycaster.setFromCamera(pickPos, camera);
   const hits = raycaster.intersectObjects(group ? group.children : [], true);
   const info = document.getElementById('pickInfo');
-  const hit = hits.find((h) => h.object.userData && h.object.userData.blockName);
-  if (!hit) { info.style.display = 'none'; return; }
-  info.textContent = hit.object.userData.blockName;
+  let name = null;
+  for (const h of hits) {
+    const ud = h.object.userData;
+    if (ud && ud.blockName) { name = ud.blockName; break; }
+    if (ud && ud.faceNames && h.faceIndex != null) { name = ud.faceNames[h.faceIndex]; break; }
+  }
+  if (!name) { info.style.display = 'none'; return; }
+  info.textContent = name;
   info.style.display = 'block';
 }
 
@@ -806,6 +811,10 @@ function loadStructure(i) {
     const mat = (isTex && getRealMaterial(value)) || getMaterial(value);
     const mesh = new THREE.Mesh(geom, mat);
     mesh.userData.ownGeometry = true;
+    // merged cube meshes have no per-block THREE object to tag with blockName,
+    // so each triangle's source block name rides along in parallel; raycast
+    // faceIndex (= triangle index for non-indexed geometry) looks it up.
+    mesh.userData.faceNames = cm.names;
     group.add(mesh);
   }
   for (const b of s.blocks) buildBlock(group, b);
