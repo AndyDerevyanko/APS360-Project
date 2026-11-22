@@ -1,0 +1,22 @@
+{
+  "exported_files": 927,
+  "formats": {
+    "schem": 777,
+    "mcstructure": 150
+  },
+  "bytes": 156179291,
+  "failed_files": [],
+  "converter": {
+    "worker": "convert.worker-StPSvKm1.js",
+    "nbt": "nbt-e6w04nfn.js",
+    "assets_sha256": {
+      "mcstructure-BZLQNtad.js": "db1356d0b65d3f27c28b6d653df852fb176640f91de204eea91c1aa8eb3c95ae",
+      "convert.worker-StPSvKm1.js": "820b70f2f9de02e07feb83d300fb4464d3222c4c64efd412dc5b0f4f36ac77a3",
+      "nbt-e6w04nfn.js": "1b1521e20f429e00579d5bd748ac7b1577a1e0a110ffcc8e3cbaae84a8e3bc89",
+      "schem-DDoKHUes.js": "a820dabd18aff78f905e7b06952b61c469a2c2a5d1bb47ab3c6bd013d58332f3",
+      "longs-B_jh4usT.js": "92856f28e5086676f2505780579fbea70e6ab123d6c0672dfff8d8151f392948",
+      "gzip-DJPN5Spl.js": "3b3ed6c1f6ccd2ac6e7c0b3aef001ffd3cdb5a2ab231e719d7d62bb757aa2697"
+    },
+    "source": "https://www.shulkr.com/assets/"
+  }
+}

@@ -1,0 +1,8 @@
+/builds/
+/metadata/
+/records/
+/schematics/
+/runtime/
+*.log
+*.part
+*.zip
