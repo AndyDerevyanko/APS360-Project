@@ -1,0 +1,207 @@
+{
+  "generated_at_utc": "2026-11-23T17:08:26.163236+00:00",
+  "sources": [
+    {
+      "source": "phantom",
+      "url": "https://market.phantom-node.com",
+      "discovered_builds": 3754,
+      "processed_builds": 3754,
+      "downloaded_builds": 3750,
+      "complete_builds": 3750,
+      "downloaded_files": 4099,
+      "downloaded_attachments": 4099,
+      "bytes": 225733850,
+      "statuses": {
+        "downloaded": 3750,
+        "incomplete": 4
+      },
+      "collection_finished": true,
+      "archive": {
+        "path": "phantom/phantom-builds.zip",
+        "bytes": 183982116,
+        "sha256": "db7a7466e3686e562a328785f73a45ad20d937d9fbc12b471d2ee56fceca32d7",
+        "files": 4099,
+        "manifest_sha256": "08d8a80adc7461c36564302968650ba31d957ee6c621ef71a33e20989a711b7a"
+      }
+    },
+    {
+      "source": "schematicraft",
+      "url": "https://schematicraft.com",
+      "discovered_builds": 261,
+      "processed_builds": 261,
+      "downloaded_builds": 259,
+      "complete_builds": 259,
+      "downloaded_files": 259,
+      "downloaded_attachments": 259,
+      "bytes": 21370028,
+      "statuses": {
+        "downloaded": 259,
+        "failed": 2
+      },
+      "collection_finished": true,
+      "archive": {
+        "path": "schematicraft/schematicraft-builds.zip",
+        "bytes": 11674535,
+        "sha256": "bd9b3f0b3d0bd426ac69750413f89e63f5bd73a35485e3eb21592a8a501f8350",
+        "files": 259,
+        "manifest_sha256": "bc31b51dec67da3b392be36a0e7a8faf0f21f79d027be57fc0571f9dd127f1b6"
+      }
+    },
+    {
+      "source": "mcbuild",
+      "url": "https://mcbuild.org",
+      "discovered_builds": 12793,
+      "processed_builds": 12793,
+      "downloaded_builds": 12775,
+      "complete_builds": 12775,
+      "downloaded_files": 17281,
+      "downloaded_attachments": 17337,
+      "bytes": 3884942607,
+      "statuses": {
+        "downloaded": 12775,
+        "failed": 1,
+        "unavailable": 17
+      },
+      "collection_finished": true,
+      "modern_schematic_builds": 12550,
+      "legacy_only_builds": 21,
+      "archive": {
+        "path": "mcbuild/mcbuild-builds.zip",
+        "bytes": 3888837507,
+        "sha256": "d4571a7eeb490c3201152e256620621b408c61c0b00db5ccfc13fe1106325f48",
+        "files": 17281,
+        "manifest_sha256": "cf399917b823c4402e77170a478170d00b837a81c6d45fb85bb84ee0252f152d"
+      }
+    },
+    {
+      "source": "mineschematic",
+      "url": "https://mineschematic.com",
+      "discovered_builds": 1022,
+      "processed_builds": 1022,
+      "downloaded_builds": 0,
+      "complete_builds": 0,
+      "downloaded_files": 0,
+      "downloaded_attachments": 0,
+      "bytes": 0,
+      "statuses": {
+        "captcha_required": 1022
+      },
+      "collection_finished": true,
+      "access_note": {
+        "status": "captcha_required",
+        "evidence": "https://mineschematic.com/s/gothic-cathedral-darl1ing-f21740b6/download?format=schem",
+        "detail": "The public download API returned HTTP 400 requiring a CAPTCHA. No CAPTCHA was bypassed."
+      }
+    },
+    {
+      "source": "schemstudio",
+      "url": "https://schemstudio.com",
+      "discovered_builds": 496,
+      "processed_builds": 496,
+      "downloaded_builds": 0,
+      "complete_builds": 0,
+      "downloaded_files": 0,
+      "downloaded_attachments": 0,
+      "bytes": 0,
+      "statuses": {
+        "auth_required": 496
+      },
+      "collection_finished": true,
+      "access_note": {
+        "status": "auth_required",
+        "evidence": "https://schemstudio.com/builds/black-winged-statue-35745eb3",
+        "detail": "The original-file download link returned HTTP 401. Public catalog URLs are inventoried."
+      }
+    },
+    {
+      "source": "buildpaste",
+      "url": "https://buildpaste.net",
+      "discovered_builds": 13216,
+      "processed_builds": 13216,
+      "downloaded_builds": 0,
+      "complete_builds": 0,
+      "downloaded_files": 0,
+      "downloaded_attachments": 0,
+      "bytes": 0,
+      "statuses": {
+        "auth_required": 12779,
+        "purchase_required": 437
+      },
+      "collection_finished": true,
+      "access_note": {
+        "status": "auth_required",
+        "evidence": "https://buildpaste.net/get-started",
+        "detail": "Public catalog metadata was collected. Build pasting requires an account linked to Minecraft and the BuildPaste mod/plugin; no standalone public file-download link was exposed."
+      }
+    },
+    {
+      "source": "buildguides",
+      "url": "https://buildguides.net",
+      "discovered_builds": 106,
+      "processed_builds": 106,
+      "downloaded_builds": 61,
+      "complete_builds": 61,
+      "downloaded_files": 61,
+      "downloaded_attachments": 61,
+      "bytes": 8157072,
+      "statuses": {
+        "purchase_required": 44,
+        "downloaded": 61,
+        "failed": 1
+      },
+      "collection_finished": true,
+      "access_note": {
+        "status": "partial_access",
+        "evidence": "https://buildguides.net/explore",
+        "detail": "Only public, non-premium blueprint block data was requested. Native JSON, per-cell states and SNBT are preserved; block_ids.json and encoding.json document the material IDs and coordinates."
+      },
+      "archive": {
+        "path": "buildguides/buildguides-builds.zip",
+        "bytes": 209408,
+        "sha256": "3c9aeb82aa32641875b389855449bac5a2b375ff61c7a1bd4d6b2d86b6636c69",
+        "files": 61,
+        "manifest_sha256": "b7689eb4e070281e8f341122c1055777f1de9abb1861fe7f0f5fe2197ed92a6b"
+      }
+    },
+    {
+      "source": "createmod",
+      "url": "https://createmod.com",
+      "discovered_builds": null,
+      "processed_builds": 0,
+      "downloaded_builds": 0,
+      "complete_builds": 0,
+      "downloaded_files": 0,
+      "downloaded_attachments": 0,
+      "bytes": 0,
+      "statuses": {},
+      "collection_finished": false,
+      "access_note": {
+        "status": "bulk_restricted",
+        "evidence": "https://createmod.com/api",
+        "detail": "The API requires an account API key, and its published usage policy prohibits bulk schematic downloading and content databases. No bulk collection was performed."
+      }
+    },
+    {
+      "source": "seedlander",
+      "url": "https://www.seedlander.com",
+      "discovered_builds": null,
+      "processed_builds": 0,
+      "downloaded_builds": 0,
+      "complete_builds": 0,
+      "downloaded_files": 0,
+      "downloaded_attachments": 0,
+      "bytes": 0,
+      "statuses": {},
+      "collection_finished": false,
+      "access_note": {
+        "status": "verification_required",
+        "evidence": "https://www.seedlander.com/",
+        "detail": "The homepage and sitemap returned a Bot Verification CAPTCHA page. No downloadable build catalog was accessible."
+      }
+    }
+  ],
+  "downloaded_builds": 16845,
+  "downloaded_files": 21700,
+  "bytes": 4140203557,
+  "unique_file_hashes": 21629
+}

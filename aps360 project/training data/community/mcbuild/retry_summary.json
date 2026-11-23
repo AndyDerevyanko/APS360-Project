@@ -1,0 +1,419 @@
+[
+  {
+    "url": "https://mcbuild.org/schematics/11959:medieval-reflection-house",
+    "before": "unavailable",
+    "after": "unavailable",
+    "files": []
+  },
+  {
+    "url": "https://mcbuild.org/schematics/10343:the-pool",
+    "before": "unavailable",
+    "after": "unavailable",
+    "files": []
+  },
+  {
+    "url": "https://mcbuild.org/schematics/11365:minecraft-modern-mansion",
+    "before": "downloaded",
+    "after": "downloaded",
+    "files": [
+      {
+        "format": "schematic",
+        "path": "mcbuild/files/11365.schematic",
+        "bytes": 4635,
+        "sha256": "0baabb14430a0e7295f6d89acf5a6dabdd653f7aafed2a78b2e2874194ba692a",
+        "status": "downloaded"
+      }
+    ]
+  },
+  {
+    "url": "https://mcbuild.org/schematics/12198:karlsruhe-sudstadt---zoo",
+    "before": "unavailable",
+    "after": "unavailable",
+    "files": []
+  },
+  {
+    "url": "https://mcbuild.org/schematics/12428:modern",
+    "before": "unavailable",
+    "after": "unavailable",
+    "files": []
+  },
+  {
+    "url": "https://mcbuild.org/schematics/12431:ghast-farm",
+    "before": "unavailable",
+    "after": "unavailable",
+    "files": []
+  },
+  {
+    "url": "https://mcbuild.org/schematics/12649:coastal-home",
+    "before": "downloaded",
+    "after": "downloaded",
+    "files": [
+      {
+        "format": "schematic",
+        "path": "mcbuild/files/12649.schematic",
+        "bytes": 970983,
+        "sha256": "f8302e471df5d026843fcc4f73a42edbdef3c32460a2d85c81482a63939945ed",
+        "status": "downloaded"
+      }
+    ]
+  },
+  {
+    "url": "https://mcbuild.org/schematics/12849:addexio`s-julebod",
+    "before": "unavailable",
+    "after": "unavailable",
+    "files": []
+  },
+  {
+    "url": "https://mcbuild.org/schematics/12862:addexio`s-julesokk",
+    "before": "unavailable",
+    "after": "unavailable",
+    "files": []
+  },
+  {
+    "url": "https://mcbuild.org/schematics/12897:addexio-julehus",
+    "before": "unavailable",
+    "after": "unavailable",
+    "files": []
+  },
+  {
+    "url": "https://mcbuild.org/schematics/130:medieval-houses-pack",
+    "before": "downloaded",
+    "after": "downloaded",
+    "files": [
+      {
+        "format": "schematic",
+        "path": "mcbuild/files/130.schematic",
+        "bytes": 8752,
+        "sha256": "2935ef045e47acbc5e847ae8cff3e8167750261fa4b0dbb8effba13a6055c8c8",
+        "status": "downloaded"
+      }
+    ]
+  },
+  {
+    "url": "https://mcbuild.org/schematics/13067:easy-but-deadly-tnt-cannon",
+    "before": "unavailable",
+    "after": "unavailable",
+    "files": []
+  },
+  {
+    "url": "https://mcbuild.org/schematics/1309:nether-reactor-light-piece",
+    "before": "downloaded",
+    "after": "downloaded",
+    "files": [
+      {
+        "format": "schematic",
+        "path": "mcbuild/files/1309.schematic",
+        "bytes": 140,
+        "sha256": "f6d430b14d399567e61f3f0c13f53b70faba7ae0dd025b71c2932d74144db20b",
+        "status": "downloaded"
+      }
+    ]
+  },
+  {
+    "url": "https://mcbuild.org/schematics/13211:skyblock-creation",
+    "before": "downloaded",
+    "after": "downloaded",
+    "files": [
+      {
+        "format": "schematic",
+        "path": "mcbuild/files/13211.schematic",
+        "bytes": 4638,
+        "sha256": "5366a8ad39126c234f8effcbd632e81263b22b7ac2030231bdaf912fc311c474",
+        "status": "downloaded"
+      }
+    ]
+  },
+  {
+    "url": "https://mcbuild.org/schematics/13259:space-station---world-of-wizards-online",
+    "before": "downloaded",
+    "after": "downloaded",
+    "files": [
+      {
+        "format": "schematic",
+        "path": "mcbuild/files/13259.schematic",
+        "bytes": 21819,
+        "sha256": "e2e04a885b57c07c2ecbc97b5b08034ddc1e9e849b8a9fde548eae1afdabaa54",
+        "status": "downloaded"
+      }
+    ]
+  },
+  {
+    "url": "https://mcbuild.org/schematics/13397:wooden-roller-coaster",
+    "before": "downloaded",
+    "after": "downloaded",
+    "files": [
+      {
+        "format": "schematic",
+        "path": "mcbuild/files/13397.schematic",
+        "bytes": 18850,
+        "sha256": "c4474e61f54456f13c1e12e7ac42b659291281f0d0f45ca543acbe9bd0645eee",
+        "status": "downloaded"
+      }
+    ]
+  },
+  {
+    "url": "https://mcbuild.org/schematics/13403:r.s.l.&quot;gigantic&quot;---new-update!",
+    "before": "downloaded",
+    "after": "downloaded",
+    "files": [
+      {
+        "format": "schematic",
+        "path": "mcbuild/files/13403.schematic",
+        "bytes": 11649,
+        "sha256": "4ea449b85c4ab34fbd166d3ef79dd508353f6db04c43e1028131ff998f4326fd",
+        "status": "downloaded"
+      }
+    ]
+  },
+  {
+    "url": "https://mcbuild.org/schematics/13432:&quot;heightown&quot;-roller-coaster",
+    "before": "downloaded",
+    "after": "downloaded",
+    "files": [
+      {
+        "format": "schematic",
+        "path": "mcbuild/files/13432.schematic",
+        "bytes": 23557,
+        "sha256": "55afde39c9d0f36ceb58d9a6f93d0c21bacd32fb46d6030b94fe42efea70d828",
+        "status": "downloaded"
+      }
+    ]
+  },
+  {
+    "url": "https://mcbuild.org/schematics/13496:survival-spawn",
+    "before": "unavailable",
+    "after": "unavailable",
+    "files": []
+  },
+  {
+    "url": "https://mcbuild.org/schematics/13541:two-sided-6x6-piston-door",
+    "before": "unavailable",
+    "after": "unavailable",
+    "files": []
+  },
+  {
+    "url": "https://mcbuild.org/schematics/13988:cathouse",
+    "before": "unavailable",
+    "after": "unavailable",
+    "files": []
+  },
+  {
+    "url": "https://mcbuild.org/schematics/14206:cool-map",
+    "before": "unavailable",
+    "after": "unavailable",
+    "files": []
+  },
+  {
+    "url": "https://mcbuild.org/schematics/1482:lapis-fortress",
+    "before": "downloaded",
+    "after": "downloaded",
+    "files": [
+      {
+        "format": "schematic",
+        "path": "mcbuild/files/1482.schematic",
+        "bytes": 1845,
+        "sha256": "fdf1587f8e362f81cd2c4d27b77ae5d3bd5c6af7dd2416fad9cd60bc18015372",
+        "status": "downloaded"
+      }
+    ]
+  },
+  {
+    "url": "https://mcbuild.org/schematics/16324:modern-house-101",
+    "before": "downloaded",
+    "after": "downloaded",
+    "files": [
+      {
+        "format": "schematic",
+        "path": "mcbuild/files/16324.schematic",
+        "bytes": 3119,
+        "sha256": "59dd2b4ad679b33f5e900e8322255bfd3e320c23686e825f9b69ae2a9acf876a",
+        "status": "downloaded"
+      }
+    ]
+  },
+  {
+    "url": "https://mcbuild.org/schematics/18553:apex-medieval-city-schematic",
+    "before": "downloaded",
+    "after": "downloaded",
+    "files": [
+      {
+        "format": "schematic",
+        "path": "mcbuild/files/18553.schematic",
+        "bytes": 94930,
+        "sha256": "8443329cb56ddd0fa558354565a10cd845b96dc68a000daf0dff619c2181f21b",
+        "status": "downloaded"
+      }
+    ]
+  },
+  {
+    "url": "https://mcbuild.org/schematics/18599:small-modern-house",
+    "before": "downloaded",
+    "after": "downloaded",
+    "files": [
+      {
+        "format": "schematic",
+        "path": "mcbuild/files/18599.schematic",
+        "bytes": 144071,
+        "sha256": "144b393c0a067b631b62a69ba37f8dfd46be2e6cbdc6cc6091629ecabfde758c",
+        "status": "downloaded"
+      }
+    ]
+  },
+  {
+    "url": "https://mcbuild.org/schematics/2300:mcpe-world-1",
+    "before": "downloaded",
+    "after": "downloaded",
+    "files": [
+      {
+        "format": "schematic",
+        "path": "mcbuild/files/2300.schematic",
+        "bytes": 424707,
+        "sha256": "cbcb5d483af848b8e0c6e5395149901030a84f85096ccceef205cf48ea836174",
+        "status": "downloaded"
+      }
+    ]
+  },
+  {
+    "url": "https://mcbuild.org/schematics/2338:greece-temple",
+    "before": "downloaded",
+    "after": "downloaded",
+    "files": [
+      {
+        "format": "schematic",
+        "path": "mcbuild/files/2338.schematic",
+        "bytes": 1440,
+        "sha256": "bbd051a0d785a2ac1bfac9c15c5009bb66364e0769a87af6cf288b21d2581bd4",
+        "status": "downloaded"
+      }
+    ]
+  },
+  {
+    "url": "https://mcbuild.org/schematics/2862:medieval-church---pocket-edition",
+    "before": "downloaded",
+    "after": "downloaded",
+    "files": [
+      {
+        "format": "schematic",
+        "path": "mcbuild/files/2862.schematic",
+        "bytes": 1139,
+        "sha256": "665b326af09b493f63b9a8e4e8ee40587fb29fc2fbdb78f7d015bec44b079150",
+        "status": "downloaded"
+      }
+    ]
+  },
+  {
+    "url": "https://mcbuild.org/schematics/2863:medieval-castle-w/-tower-wall---pocket-edition-friendly",
+    "before": "downloaded",
+    "after": "downloaded",
+    "files": [
+      {
+        "format": "schematic",
+        "path": "mcbuild/files/2863.schematic",
+        "bytes": 8260,
+        "sha256": "6a6bde7e33f66bd36f753e205a797adf3447b59062d7d2d5474030f58e6706ce",
+        "status": "downloaded"
+      }
+    ]
+  },
+  {
+    "url": "https://mcbuild.org/schematics/4532:large-mansion",
+    "before": "downloaded",
+    "after": "downloaded",
+    "files": [
+      {
+        "format": "schematic",
+        "path": "mcbuild/files/4532.schematic",
+        "bytes": 42113,
+        "sha256": "c26aa43de17436d32201dfdf5e501504266821330574a4e1d7a8240d068e9f4f",
+        "status": "downloaded"
+      }
+    ]
+  },
+  {
+    "url": "https://mcbuild.org/schematics/621:nix-cathedral",
+    "before": "downloaded",
+    "after": "downloaded",
+    "files": [
+      {
+        "format": "schematic",
+        "path": "mcbuild/files/621.schematic",
+        "bytes": 2003880,
+        "sha256": "dde60ec84f077a86b45f40ac6f5fee69199ebb13fb3a8db6c58fe1425fae1b23",
+        "status": "downloaded"
+      }
+    ]
+  },
+  {
+    "url": "https://mcbuild.org/schematics/6423:islands2",
+    "before": "unavailable",
+    "after": "unavailable",
+    "files": []
+  },
+  {
+    "url": "https://mcbuild.org/schematics/7531:tropical-floating-island.-;)",
+    "before": "unavailable",
+    "after": "unavailable",
+    "files": []
+  },
+  {
+    "url": "https://mcbuild.org/schematics/7621:municipal-hall",
+    "before": "unavailable",
+    "after": "unavailable",
+    "files": []
+  },
+  {
+    "url": "https://mcbuild.org/maps/ciudad-apocaliptica-map",
+    "before": "no_files",
+    "after": "downloaded",
+    "files": [
+      {
+        "format": "mcworld",
+        "source_url": "https://modmcpe.net/uploads/files/big/ciudad-apocaliptica-1.0.mcworld",
+        "path": "mcbuild/files/ciudad-apocaliptica-map.mcworld",
+        "bytes": 333394999,
+        "sha256": "39cdcee5da2fb072e7bfb4849d2329d352a0aff164de89277ab755c6b5b4db4b",
+        "status": "downloaded"
+      }
+    ]
+  },
+  {
+    "url": "https://mcbuild.org/schematics/8071:deathrun",
+    "before": "downloaded",
+    "after": "downloaded",
+    "files": [
+      {
+        "format": "schematic",
+        "path": "mcbuild/files/8071.schematic",
+        "bytes": 1290442,
+        "sha256": "d26ce4cf714d9d78aef030d8749140a9de57c6c7abcd48e0a6dad22eb091fc05",
+        "status": "downloaded"
+      }
+    ]
+  },
+  {
+    "url": "https://mcbuild.org/maps/enders-minigame-madness-map",
+    "before": "failed",
+    "after": "failed",
+    "files": []
+  },
+  {
+    "url": "https://mcbuild.org/schematics/8309:portal-floating-island.",
+    "before": "unavailable",
+    "after": "unavailable",
+    "files": []
+  },
+  {
+    "url": "https://mcbuild.org/schematics/8522:peculiar-structure",
+    "before": "downloaded",
+    "after": "downloaded",
+    "files": [
+      {
+        "format": "schematic",
+        "path": "mcbuild/files/8522.schematic",
+        "bytes": 26917,
+        "sha256": "582889164839f3e393b673ef225adcbc473884f7730b5a8572115b9016cbbaa8",
+        "status": "downloaded"
+      }
+    ]
+  }
+]

@@ -1,0 +1,23 @@
+{
+  "source": "phantom",
+  "url": "https://market.phantom-node.com",
+  "discovered_builds": 3754,
+  "processed_builds": 3754,
+  "downloaded_builds": 3750,
+  "complete_builds": 3750,
+  "downloaded_files": 4099,
+  "downloaded_attachments": 4099,
+  "bytes": 225733850,
+  "statuses": {
+    "downloaded": 3750,
+    "incomplete": 4
+  },
+  "collection_finished": true,
+  "archive": {
+    "path": "phantom/phantom-builds.zip",
+    "bytes": 183982116,
+    "sha256": "db7a7466e3686e562a328785f73a45ad20d937d9fbc12b471d2ee56fceca32d7",
+    "files": 4099,
+    "manifest_sha256": "08d8a80adc7461c36564302968650ba31d957ee6c621ef71a33e20989a711b7a"
+  }
+}

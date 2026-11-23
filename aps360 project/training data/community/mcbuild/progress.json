@@ -1,0 +1,11 @@
+{
+  "source": "mcbuild",
+  "discovered": 12793,
+  "processed": 12793,
+  "statuses": {
+    "downloaded": 12774,
+    "failed": 1,
+    "no_files": 1,
+    "unavailable": 17
+  }
+}

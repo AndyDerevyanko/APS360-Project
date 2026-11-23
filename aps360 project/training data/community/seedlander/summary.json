@@ -1,0 +1,18 @@
+{
+  "source": "seedlander",
+  "url": "https://www.seedlander.com",
+  "discovered_builds": null,
+  "processed_builds": 0,
+  "downloaded_builds": 0,
+  "complete_builds": 0,
+  "downloaded_files": 0,
+  "downloaded_attachments": 0,
+  "bytes": 0,
+  "statuses": {},
+  "collection_finished": false,
+  "access_note": {
+    "status": "verification_required",
+    "evidence": "https://www.seedlander.com/",
+    "detail": "The homepage and sitemap returned a Bot Verification CAPTCHA page. No downloadable build catalog was accessible."
+  }
+}

@@ -6,6 +6,7 @@
   "downloaded_builds": 61,
   "complete_builds": 61,
   "downloaded_files": 61,
+  "downloaded_attachments": 61,
   "bytes": 8157072,
   "statuses": {
     "purchase_required": 44,
@@ -20,8 +21,9 @@
   },
   "archive": {
     "path": "buildguides/buildguides-builds.zip",
-    "bytes": 208188,
-    "sha256": "832eb5efed65381bdba42b5d3710c03e4261e1d4fc6d318d655fa62f4bb16dbd",
-    "files": 61
+    "bytes": 209408,
+    "sha256": "3c9aeb82aa32641875b389855449bac5a2b375ff61c7a1bd4d6b2d86b6636c69",
+    "files": 61,
+    "manifest_sha256": "b7689eb4e070281e8f341122c1055777f1de9abb1861fe7f0f5fe2197ed92a6b"
   }
 }

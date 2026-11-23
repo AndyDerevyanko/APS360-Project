@@ -1,0 +1,27 @@
+{
+  "source": "mcbuild",
+  "url": "https://mcbuild.org",
+  "downloaded_at_utc": "2026-11-23T04:39:24.579991+00:00",
+  "discovered_builds": 12793,
+  "processed_builds": 12793,
+  "downloaded_builds": 12775,
+  "downloaded_files": 17281,
+  "bytes": 3884942607,
+  "statuses": {
+    "downloaded": 12775,
+    "failed": 1,
+    "unavailable": 17
+  },
+  "complete_builds": 12775,
+  "downloaded_attachments": 17337,
+  "collection_finished": true,
+  "modern_schematic_builds": 12550,
+  "legacy_only_builds": 21,
+  "archive": {
+    "path": "mcbuild/mcbuild-builds.zip",
+    "bytes": 3888837507,
+    "sha256": "d4571a7eeb490c3201152e256620621b408c61c0b00db5ccfc13fe1106325f48",
+    "files": 17281,
+    "manifest_sha256": "cf399917b823c4402e77170a478170d00b837a81c6d45fb85bb84ee0252f152d"
+  }
+}

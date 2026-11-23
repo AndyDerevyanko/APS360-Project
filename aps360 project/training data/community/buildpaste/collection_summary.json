@@ -1,0 +1,21 @@
+{
+  "source": "buildpaste",
+  "url": "https://buildpaste.net",
+  "discovered_builds": 13216,
+  "processed_builds": 13216,
+  "downloaded_builds": 0,
+  "complete_builds": 0,
+  "downloaded_files": 0,
+  "downloaded_attachments": 0,
+  "bytes": 0,
+  "statuses": {
+    "auth_required": 12779,
+    "purchase_required": 437
+  },
+  "collection_finished": true,
+  "access_note": {
+    "status": "auth_required",
+    "evidence": "https://buildpaste.net/get-started",
+    "detail": "Public catalog metadata was collected. Build pasting requires an account linked to Minecraft and the BuildPaste mod/plugin; no standalone public file-download link was exposed."
+  }
+}

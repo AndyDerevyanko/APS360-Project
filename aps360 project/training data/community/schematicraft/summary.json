@@ -10,5 +10,15 @@
   "statuses": {
     "downloaded": 259,
     "failed": 2
+  },
+  "complete_builds": 259,
+  "downloaded_attachments": 259,
+  "collection_finished": true,
+  "archive": {
+    "path": "schematicraft/schematicraft-builds.zip",
+    "bytes": 11674535,
+    "sha256": "bd9b3f0b3d0bd426ac69750413f89e63f5bd73a35485e3eb21592a8a501f8350",
+    "files": 259,
+    "manifest_sha256": "bc31b51dec67da3b392be36a0e7a8faf0f21f79d027be57fc0571f9dd127f1b6"
   }
 }

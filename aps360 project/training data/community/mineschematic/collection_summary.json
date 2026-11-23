@@ -1,0 +1,20 @@
+{
+  "source": "mineschematic",
+  "url": "https://mineschematic.com",
+  "discovered_builds": 1022,
+  "processed_builds": 1022,
+  "downloaded_builds": 0,
+  "complete_builds": 0,
+  "downloaded_files": 0,
+  "downloaded_attachments": 0,
+  "bytes": 0,
+  "statuses": {
+    "captcha_required": 1022
+  },
+  "collection_finished": true,
+  "access_note": {
+    "status": "captcha_required",
+    "evidence": "https://mineschematic.com/s/gothic-cathedral-darl1ing-f21740b6/download?format=schem",
+    "detail": "The public download API returned HTTP 400 requiring a CAPTCHA. No CAPTCHA was bypassed."
+  }
+}
