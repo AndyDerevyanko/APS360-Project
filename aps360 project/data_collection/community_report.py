@@ -49,6 +49,7 @@ def sha256(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--package", action="store_true")
+    parser.add_argument("--reuse-archives", action="store_true")
     parser.add_argument("--sources", nargs="*", choices=list(SITES))
     args = parser.parse_args()
     summaries = []
@@ -56,6 +57,8 @@ def main():
     for source in args.sources or SITES:
         output = DATA / source
         output.mkdir(parents=True, exist_ok=True)
+        old_summary_path = output / "collection_summary.json"
+        old_summary = json.loads(old_summary_path.read_text(encoding="utf-8")) if old_summary_path.exists() else {}
         index_path = output / "index.json"
         index = json.loads(index_path.read_text(encoding="utf-8")) if index_path.exists() else []
         indexed = set(index)
@@ -105,25 +108,23 @@ def main():
             if not summary["collection_finished"]:
                 raise ValueError(f"{source} is still being collected; wait before packaging")
             archive_path = output / (source + "-builds.zip")
+            manifest_paths = [output / "meta.jsonl", index_path]
+            manifest_paths.extend(output / filename for filename in ("block_ids.json", "encoding.json") if (output / filename).exists())
+            manifest_hash = hashlib.sha256("".join(sha256(path) for path in manifest_paths).encode()).hexdigest()
+            old_archive = old_summary.get("archive", {})
+            reuse = (args.reuse_archives and old_archive.get("manifest_sha256") == manifest_hash
+                     and archive_path.exists() and archive_path.stat().st_size == old_archive.get("bytes")
+                     and sha256(archive_path) == old_archive.get("sha256"))
             temporary = archive_path.with_suffix(".zip.part")
             unique_paths = {file["path"]: file for file in files}
-            with zipfile.ZipFile(temporary, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
-                for relative, file in sorted(unique_paths.items()):
-                    native = DATA / relative
-                    if sha256(native) != file["sha256"]:
-                        raise ValueError("checksum mismatch: " + relative)
-                    with native.open("rb") as probe:
-                        magic = probe.read(2)
-                    compression = zipfile.ZIP_STORED if magic in (b"PK", b"\x1f\x8b") else zipfile.ZIP_DEFLATED
-                    archive.write(native, relative, compress_type=compression)
-                archive.write(output / "meta.jsonl", source + "/meta.jsonl")
-                archive.write(index_path, source + "/index.json")
-                for filename in ("block_ids.json", "encoding.json"):
-                    if (output / filename).exists():
-                        archive.write(output / filename, source + "/" + filename)
-            replace_file(temporary, archive_path)
-            summary["archive"] = {"path": archive_path.relative_to(DATA).as_posix(), "bytes": archive_path.stat().st_size,
-                                  "sha256": sha256(archive_path), "files": len(unique_paths)}
+            if reuse:
+                summary["archive"] = old_archive
+                print(f"{source}: reusing verified archive", flush=True)
+            else:
+                print(f"{source}: packaging {len(unique_paths)} files", flush=True)
+                package(source, output, index_path, archive_path, temporary, unique_paths)
+                summary["archive"] = {"path": archive_path.relative_to(DATA).as_posix(), "bytes": archive_path.stat().st_size,
+                                      "sha256": sha256(archive_path), "files": len(unique_paths), "manifest_sha256": manifest_hash}
         write_json(output / "collection_summary.json", summary)
         original_summary = output / "summary.json"
         previous_summary = json.loads(original_summary.read_text(encoding="utf-8")) if original_summary.exists() else {}
@@ -138,6 +139,35 @@ def main():
     write_json(DATA / "collection_report.json", {"generated_at_utc": datetime.now(timezone.utc).isoformat(), "sources": summaries,
                "downloaded_builds": sum(s["downloaded_builds"] for s in summaries), "downloaded_files": sum(s["downloaded_files"] for s in summaries),
                "bytes": sum(s["bytes"] for s in summaries), "unique_file_hashes": len({row["sha256"] for row in catalog_rows if row["sha256"]})})
+
+
+def package(source, output, index_path, archive_path, temporary, unique_paths):
+    with zipfile.ZipFile(temporary, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+        for number, (relative, file) in enumerate(sorted(unique_paths.items()), 1):
+            native = DATA / relative
+            digest = hashlib.sha256()
+            size = 0
+            with native.open("rb") as content:
+                chunk = content.read(1 << 20)
+                info = zipfile.ZipInfo(relative)
+                info.file_size = file["bytes"]
+                info.compress_type = zipfile.ZIP_STORED if chunk[:2] in (b"PK", b"\x1f\x8b") else zipfile.ZIP_DEFLATED
+                with archive.open(info, "w", force_zip64=True) as destination:
+                    while chunk:
+                        digest.update(chunk)
+                        size += len(chunk)
+                        destination.write(chunk)
+                        chunk = content.read(1 << 20)
+            if digest.hexdigest() != file["sha256"] or size != file["bytes"]:
+                raise ValueError("checksum mismatch: " + relative)
+            if number % 1000 == 0:
+                print(f"{source}: verified and packaged {number}/{len(unique_paths)} files", flush=True)
+        archive.write(output / "meta.jsonl", source + "/meta.jsonl")
+        archive.write(index_path, source + "/index.json")
+        for filename in ("block_ids.json", "encoding.json"):
+            if (output / filename).exists():
+                archive.write(output / filename, source + "/" + filename)
+    replace_file(temporary, archive_path)
 
 
 if __name__ == "__main__":
