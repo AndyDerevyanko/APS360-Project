@@ -1,0 +1,13 @@
+{
+  "url": "https://buildguides.net/_app/immutable/chunks/blocks.C0L7sn8C.js",
+  "sha256": "c4a9ee131adf3269dd69224c512657d4c5888e8c5c4236652282c0a1e8f77197",
+  "ids": 1142,
+  "coordinate_index": "x * size[1] * size[2] + y * size[2] + z",
+  "direction_position_transform": {
+    "south": "none",
+    "north": "reflect x and z",
+    "east": "reflect z",
+    "west": "reflect x"
+  },
+  "notes": "Coordinates are normalized to start at zero; per-cell data contains the original block-state properties, nbt contains SNBT strings."
+}

@@ -1,0 +1,6 @@
+*/files/
+*/records/
+*/cache/
+*.log
+*.part
+*.zip
