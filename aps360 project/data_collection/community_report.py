@@ -76,11 +76,14 @@ def main():
                 by_url[url] = json.loads(cache.read_text(encoding="utf-8"))
         records = [by_url[url] for url in sorted(by_url)]
         statuses = dict(Counter(record["status"] for record in records))
-        files = [file for record in records for file in record.get("files", []) if file["status"] == "downloaded"]
+        attachments = [file for record in records for file in record.get("files", []) if file["status"] == "downloaded"]
+        files = list({file["path"]: file for file in attachments}.values())
         summary = {"source": source, "url": SITES[source], "discovered_builds": len(index) if index_path.exists() else None, "processed_builds": len(records),
                    "downloaded_builds": sum(any(f["status"] == "downloaded" for f in r.get("files", [])) for r in records),
                    "complete_builds": statuses.get("downloaded", 0), "downloaded_files": len(files),
-                   "bytes": sum(file["bytes"] for file in files), "statuses": statuses, "collection_finished": len(records) == len(index)}
+                   "downloaded_attachments": len(attachments),
+                   "bytes": sum(file["bytes"] for file in files), "statuses": statuses,
+                   "collection_finished": index_path.exists() and len(records) == len(index)}
         if source in NOTES:
             summary["access_note"] = NOTES[source]
         if source == "mcbuild":

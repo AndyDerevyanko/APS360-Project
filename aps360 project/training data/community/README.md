@@ -35,6 +35,7 @@ Run from the Minecraft-Tools project root:
 py -3.13 'aps360 project/data_collection/community_download.py' phantom schematicraft mcbuild
 py -3.13 'aps360 project/data_collection/community_download.py' buildguides buildpaste mineschematic schemstudio
 py -3.13 'aps360 project/data_collection/community_catalog.py'
+py -3.13 'aps360 project/data_collection/community_retry.py' --after-main
 py -3.13 'aps360 project/data_collection/community_report.py' --package
 ```
 

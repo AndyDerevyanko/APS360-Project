@@ -389,13 +389,13 @@ def record_one(source, url, client, output, refresh=False):
     cache = output / "records" / (identifier[:180] + ".json")
     previous = {}
     previous_valid = False
-    if cache.exists() and not refresh:
+    if cache.exists():
         previous = json.loads(cache.read_text(encoding="utf-8"))
         if previous.get("status") in ("downloaded", "purchase_required", "auth_required", "captcha_required"):
             previous_valid = previous["status"] == "downloaded" and all((DATA / file["path"]).is_file() and (DATA / file["path"]).stat().st_size == file["bytes"] for file in previous["files"])
             upgrade = source == "mcbuild" and "/schematics/" in url and previous_valid and not previous.get("modern_format_unavailable") and not any(
                 file.get("format") in ("schem", "litematic") for file in previous["files"])
-            if previous["status"] != "downloaded" or (previous_valid and not upgrade):
+            if not refresh and (previous["status"] != "downloaded" or (previous_valid and not upgrade)):
                 return previous
     try:
         result = globals()[source](url, client, output)
@@ -410,7 +410,7 @@ def record_one(source, url, client, output, refresh=False):
             fresh_files = result["files"]
             merged = {file["path"]: file for file in fresh_files}
             for file in previous.get("files", []):
-                if file.get("status") == "downloaded" and file["path"] not in merged:
+                if file.get("status") == "downloaded" and file["path"] not in merged and (DATA / file["path"]).is_file() and (DATA / file["path"]).stat().st_size == file["bytes"]:
                     merged[file["path"]] = file
             result["files"] = list(merged.values())
             result["preferred_format"] = fresh_files[0]["format"]
