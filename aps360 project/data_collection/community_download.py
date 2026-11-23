@@ -259,6 +259,8 @@ def phantom(url, client, output):
               "author": metadata.get("author"), "description": metadata.get("description"),
               "tags": metadata.get("tags"), "metadata": {key: value for key, value in metadata.items()
                   if key not in ("allVersions", "relatedPosts", "userCollections", "userLiked")}, "files": []}
+    if not metadata.get("isPublished", True):
+        return {**result, "status": "unavailable"}
     if float(metadata.get("price") or 0) > 0:
         return {**result, "status": "purchase_required"}
     for item in metadata.get("files", []):
@@ -333,11 +335,34 @@ def mcbuild(url, client, output):
     result = {"id": identifier[1] if identifier else url.rsplit("/", 1)[-1], "url": url,
               "title": title, "metadata": metadata, "files": []}
     if not links:
+        native_links = [urllib.parse.urljoin(url, html.unescape(link)) for link in re.findall(r'href=["\']([^"\']+)["\']', page)
+                        if re.search(r"\.(?:schem|schematic|litematic|nbt|mcstructure|mcworld|zip)(?:[?#]|$)", html.unescape(link), re.I)]
+        for number, file_url in enumerate(dict.fromkeys(native_links)):
+            extension = urllib.parse.urlparse(file_url).path.rsplit(".", 1)[-1].lower()
+            suffix = "" if number == 0 else "__" + str(number + 1)
+            try:
+                file = save_download(client, file_url, output / "files" / (result["id"] + suffix + "." + extension), referer=url)
+                result["files"].append({"format": extension, "source_url": file_url, **file})
+            except Exception as exc:
+                result["files"].append({"format": extension, "source_url": file_url, "status": "failed", "error": str(exc)})
+        if result["files"]:
+            result["status"] = "downloaded" if all(file["status"] == "downloaded" for file in result["files"]) else "incomplete"
+            return result
         return {**result, "status": "no_files"}
     errors = []
     for link in dict.fromkeys(links):
         start_url = urllib.parse.urljoin(url, link)
         start = client.get(start_url, referer=referer)
+        if start[:2] in (b"PK", b"\x1f\x8b"):
+            extension = urllib.parse.parse_qs(urllib.parse.urlparse(start_url).query).get("format", ["zip"])[0]
+            extension = re.sub(r"[^a-zA-Z0-9]", "", extension) or "zip"
+            destination = output / "files" / (result["id"] + "." + extension)
+            temporary = destination.with_suffix(destination.suffix + ".part")
+            temporary.write_bytes(start)
+            replace_file(temporary, destination)
+            result["files"].append({"format": extension, "path": destination.relative_to(DATA).as_posix(),
+                                    "status": "downloaded", "bytes": len(start), "sha256": hashlib.sha256(start).hexdigest()})
+            return {**result, "status": "downloaded"}
         start_page = start.decode("utf-8", "replace")
         destination = re.search(r"var file\s*=\s*['\"]([^'\"]+)['\"]", start_page)
         if not destination:

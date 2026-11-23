@@ -71,7 +71,8 @@ def main():
         for url in index:
             identifier = re.sub(r"[^a-zA-Z0-9_.-]", "_", url.rsplit("/", 1)[-1])
             cache = output / "records" / (identifier[:180] + ".json")
-            if cache.exists() and (url not in by_url or cache.stat().st_mtime > portable_time):
+            terminal = by_url.get(url, {}).get("status") in ("downloaded", "auth_required", "captcha_required", "purchase_required")
+            if cache.exists() and (url not in by_url or not terminal or cache.stat().st_mtime > portable_time):
                 by_url[url] = json.loads(cache.read_text(encoding="utf-8"))
         records = [by_url[url] for url in sorted(by_url)]
         statuses = dict(Counter(record["status"] for record in records))
@@ -121,6 +122,9 @@ def main():
             summary["archive"] = {"path": archive_path.relative_to(DATA).as_posix(), "bytes": archive_path.stat().st_size,
                                   "sha256": sha256(archive_path), "files": len(unique_paths)}
         write_json(output / "collection_summary.json", summary)
+        original_summary = output / "summary.json"
+        previous_summary = json.loads(original_summary.read_text(encoding="utf-8")) if original_summary.exists() else {}
+        write_json(original_summary, {**previous_summary, **summary})
         summaries.append(summary)
         print(json.dumps(summary, ensure_ascii=False), flush=True)
     with (DATA / "catalog.csv").open("w", encoding="utf-8-sig", newline="") as output:
