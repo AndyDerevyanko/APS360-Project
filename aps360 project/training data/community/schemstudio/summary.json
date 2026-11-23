@@ -1,0 +1,13 @@
+{
+  "source": "schemstudio",
+  "url": "https://schemstudio.com",
+  "downloaded_at_utc": "2026-11-23T02:49:44.847722+00:00",
+  "discovered_builds": 496,
+  "processed_builds": 496,
+  "downloaded_builds": 0,
+  "downloaded_files": 0,
+  "bytes": 0,
+  "statuses": {
+    "auth_required": 496
+  }
+}

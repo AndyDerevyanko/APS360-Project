@@ -9,5 +9,8 @@
     "east": "reflect z",
     "west": "reflect x"
   },
-  "notes": "Coordinates are normalized to start at zero; per-cell data contains the original block-state properties, nbt contains SNBT strings."
+  "notes": "Coordinates are normalized to start at zero; per-cell data contains the original block-state properties, nbt contains SNBT strings. Material ID 1150 occurs in the native data but is absent from the site's published viewer registry; its original value is preserved rather than guessed.",
+  "unresolved_material_ids_in_snapshot": [
+    1150
+  ]
 }

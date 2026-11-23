@@ -9,6 +9,11 @@ Start with `collection_report.json` for per-site totals and access limits, or
 Each site's `files/` directory contains its native files. Completed sources also
 have a `<source>-builds.zip` archive when packaging has been run.
 
+MCBuild uses modern `.schem` downloads where available, with `.litematic` and
+legacy `.schematic` fallbacks. `preferred_path` identifies the preferred file, also
+listed first in each build's `files` array. Earlier legacy downloads are retained
+as alternatives. The report counts any builds available only in legacy format.
+
 `meta.jsonl` contains the portable build inventory. The local `records/` caches
 retain additional source metadata. Files and caches are ignored by Git; scripts,
 inventories and reports are tracked. Identical content from different sites keeps

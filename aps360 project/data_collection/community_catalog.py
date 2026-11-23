@@ -5,6 +5,7 @@ Usage: py -3.13 community_catalog.py
 
 from concurrent.futures import ThreadPoolExecutor
 import json
+import html
 import re
 import urllib.parse
 
@@ -28,17 +29,22 @@ def main():
             body = urllib.parse.urlencode({"id": "popular", "page": number}).encode()
             text = client.get(SITES["mcbuild"] + "/items/", body).decode("utf-8", "replace")
             filename.write_text(text, encoding="utf-8")
-        return {identifier: SITES["mcbuild"] + path for path, identifier in re.findall(
+        urls = {identifier: SITES["mcbuild"] + path for path, identifier in re.findall(
             r'href="(/schematics/(\d+):[^"#?]+)"', text)}
+        titles = {identifier: html.unescape(title) for identifier, title in re.findall(
+            r'data-id="(\d+)"\s+data-title="([^"]*)"', text)}
+        return urls, titles
 
     discovered = {}
+    titles = {}
     number = 0
     with ThreadPoolExecutor(max_workers=3) as pool:
         while True:
             results = list(pool.map(listing, range(number, number + 6)))
             finished = False
-            for items in results:
+            for items, page_titles in results:
                 discovered.update(items)
+                titles.update(page_titles)
                 if len(items) < 20:
                     finished = True
                     break
@@ -49,6 +55,7 @@ def main():
                 break
     additions = [url for identifier, url in discovered.items() if identifier not in identifiers]
     write_json(cache / "catalog_additions.json", additions)
+    write_json(cache / "catalog_titles.json", titles)
     write_json(output / "index.json", sorted(set(original) | set(additions)))
     print(f"MCBuild catalog: {len(additions)} additions beyond the sitemap", flush=True)
     with ThreadPoolExecutor(max_workers=4) as pool:

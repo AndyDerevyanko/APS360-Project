@@ -1,0 +1,14 @@
+{
+  "source": "schematicraft",
+  "url": "https://schematicraft.com",
+  "downloaded_at_utc": "2026-11-23T02:47:10.824577+00:00",
+  "discovered_builds": 261,
+  "processed_builds": 261,
+  "downloaded_builds": 259,
+  "downloaded_files": 259,
+  "bytes": 21370028,
+  "statuses": {
+    "downloaded": 259,
+    "failed": 2
+  }
+}

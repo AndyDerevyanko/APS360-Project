@@ -1,0 +1,27 @@
+{
+  "source": "buildguides",
+  "url": "https://buildguides.net",
+  "discovered_builds": 106,
+  "processed_builds": 106,
+  "downloaded_builds": 61,
+  "complete_builds": 61,
+  "downloaded_files": 61,
+  "bytes": 8157072,
+  "statuses": {
+    "purchase_required": 44,
+    "downloaded": 61,
+    "failed": 1
+  },
+  "collection_finished": true,
+  "access_note": {
+    "status": "partial_access",
+    "evidence": "https://buildguides.net/explore",
+    "detail": "Only public, non-premium blueprint block data was requested. Native JSON, per-cell states and SNBT are preserved; block_ids.json and encoding.json document the material IDs and coordinates."
+  },
+  "archive": {
+    "path": "buildguides/buildguides-builds.zip",
+    "bytes": 208188,
+    "sha256": "832eb5efed65381bdba42b5d3710c03e4261e1d4fc6d318d655fa62f4bb16dbd",
+    "files": 61
+  }
+}

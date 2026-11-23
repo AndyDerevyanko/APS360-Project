@@ -1,0 +1,9 @@
+{
+  "source": "schematicraft",
+  "discovered": 261,
+  "processed": 261,
+  "statuses": {
+    "downloaded": 259,
+    "failed": 2
+  }
+}

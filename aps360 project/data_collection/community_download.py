@@ -53,7 +53,7 @@ class Client:
         if data is not None:
             headers["Content-Type"] = "application/x-www-form-urlencoded" if isinstance(data, bytes) else "application/json"
         if referer:
-            headers["Referer"] = referer
+            headers["Referer"] = urllib.parse.quote(referer, safe=":/?&=%#@+;,[]!$'()*~")
         for attempt in range(4):
             with self.lock:
                 pause = self.next_request - time.monotonic()
@@ -311,45 +311,66 @@ def page_metadata(page):
 
 
 def mcbuild(url, client, output):
-    page = client.get(url).decode("utf-8", "replace")
-    title, metadata = page_metadata(page)
     identifier = re.search(r"/schematics/(\d+):", url)
-    if not identifier:
-        identifier = re.search(r'(?:/download/[^"\s]*[=/?])(\d+)', page)
+    title_cache = output / "cache" / "catalog_titles.json"
+    if identifier and title_cache.exists():
+        title = load_catalog(str(title_cache)).get(identifier[1], url.rsplit(":", 1)[-1])
+        metadata = {"catalog": SITES["mcbuild"] + "/schematics/", "title": title}
+        if not getattr(client.local, "mcbuild_catalog_session", False):
+            client.get(SITES["mcbuild"] + "/schematics/")
+            client.local.mcbuild_catalog_session = True
+        links = [f"/download/schematic={identifier[1]}?format={extension}" for extension in ("schem", "litematic", "schematic")]
+        referer = SITES["mcbuild"] + "/schematics/"
+    else:
+        page = client.get(url).decode("utf-8", "replace")
+        title, metadata = page_metadata(page)
+        if not identifier:
+            identifier = re.search(r'(?:/download/[^"\s]*[=/?])(\d+)', page)
+        links = [html.unescape(link) for link in re.findall(r'href=["\']([^"\']*/download/[^"\']+)["\']', page)]
+        priority = {"schem": 0, "litematic": 1, "schematic": 2}
+        links.sort(key=lambda link: priority.get(urllib.parse.parse_qs(urllib.parse.urlparse(link).query).get("format", [""])[0], 0))
+        referer = url
     result = {"id": identifier[1] if identifier else url.rsplit("/", 1)[-1], "url": url,
               "title": title, "metadata": metadata, "files": []}
-    links = re.findall(r'href=["\']([^"\']*/download/[^"\']+)["\']', page)
-    links = [html.unescape(link) for link in links]
     if not links:
         return {**result, "status": "no_files"}
-    link = next((link for link in links if "format=schematic" in link), links[0])
-    start_url = urllib.parse.urljoin(url, link)
-    start = client.get(start_url, referer=url)
-    if start[:2] in (b"\x1f\x8b", b"PK"):
-        raise ValueError("unexpected direct download; inspect source flow")
-    start_page = start.decode("utf-8", "replace")
-    destination = re.search(r"var file\s*=\s*['\"]([^'\"]+)['\"]", start_page)
-    if not destination:
-        return {**result, "status": "unavailable", "error": re.sub(r"<[^>]+>", " ", start_page)[:300]}
-    countdown = re.search(r"var t\s*=\s*(\d+)", start_page)
-    if countdown:
-        time.sleep(min(int(countdown[1]), 60))
-    file_url = urllib.parse.urljoin(start_url, destination[1])
-    extension = urllib.parse.parse_qs(urllib.parse.urlparse(file_url).query).get("format", ["zip" if "/maps/" in url else "schematic"])[0]
-    extension = re.sub(r"[^a-zA-Z0-9]", "", extension)
-    file = save_download(client, file_url, output / "files" / (result["id"] + "." + extension), referer=start_url)
-    result["files"].append({"format": extension, **file})
-    result["status"] = "downloaded"
-    return result
+    errors = []
+    for link in dict.fromkeys(links):
+        start_url = urllib.parse.urljoin(url, link)
+        start = client.get(start_url, referer=referer)
+        start_page = start.decode("utf-8", "replace")
+        destination = re.search(r"var file\s*=\s*['\"]([^'\"]+)['\"]", start_page)
+        if not destination:
+            errors.append(re.sub(r"<[^>]+>", " ", start_page)[:300])
+            continue
+        countdown = re.search(r"var t\s*=\s*(\d+)", start_page)
+        if countdown:
+            time.sleep(min(int(countdown[1]), 60))
+        file_url = urllib.parse.urljoin(start_url, destination[1])
+        extension = urllib.parse.parse_qs(urllib.parse.urlparse(file_url).query).get("format", ["zip" if "/maps/" in url else "schematic"])[0]
+        extension = re.sub(r"[^a-zA-Z0-9]", "", extension)
+        try:
+            file = save_download(client, file_url, output / "files" / (result["id"] + "." + extension), referer=start_url)
+        except ValueError as exc:
+            errors.append(str(exc))
+            continue
+        result["files"].append({"format": extension, **file})
+        return {**result, "status": "downloaded"}
+    return {**result, "status": "unavailable", "error": "; ".join(errors)}
 
 
 def record_one(source, url, client, output, refresh=False):
     identifier = re.sub(r"[^a-zA-Z0-9_.-]", "_", url.rsplit("/", 1)[-1])
     cache = output / "records" / (identifier[:180] + ".json")
+    previous = {}
+    previous_valid = False
     if cache.exists() and not refresh:
         previous = json.loads(cache.read_text(encoding="utf-8"))
         if previous.get("status") in ("downloaded", "purchase_required", "auth_required", "captcha_required"):
-            if previous["status"] != "downloaded" or all((DATA / file["path"]).is_file() and (DATA / file["path"]).stat().st_size == file["bytes"] for file in previous["files"]):
+            previous_valid = previous["status"] == "downloaded" and all((DATA / file["path"]).is_file() and (DATA / file["path"]).stat().st_size == file["bytes"] for file in previous["files"])
+            upgrade = source == "mcbuild" and "/schematics/" in url and previous_valid and not previous.get("modern_format_unavailable") and not any(
+                file.get("format") in ("schem", "litematic") for file in previous["files"])
+            if previous["status"] != "downloaded" or (previous_valid and not upgrade):
                 return previous
     try:
         result = globals()[source](url, client, output)
@@ -359,6 +380,21 @@ def record_one(source, url, client, output, refresh=False):
                   "http_status": exc.code, "error": detail, "files": []}
     except Exception as exc:
         result = {"id": identifier, "url": url, "status": "failed", "error": str(exc), "files": []}
+    if source == "mcbuild" and "/schematics/" in url:
+        if result["status"] == "downloaded":
+            fresh_files = result["files"]
+            merged = {file["path"]: file for file in fresh_files}
+            for file in previous.get("files", []):
+                if file.get("status") == "downloaded" and file["path"] not in merged:
+                    merged[file["path"]] = file
+            result["files"] = list(merged.values())
+            result["preferred_format"] = fresh_files[0]["format"]
+            result["preferred_path"] = fresh_files[0]["path"]
+            result["modern_format_unavailable"] = not any(file.get("format") in ("schem", "litematic") for file in fresh_files)
+            if previous.get("metadata"):
+                result["metadata"] = previous["metadata"]
+        elif previous_valid:
+            result = {**previous, "modern_format_unavailable": True, "modern_format_error": result.get("error", result["status"])}
     result["source"] = source
     write_json(cache, result)
     return result

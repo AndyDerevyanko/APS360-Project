@@ -1,0 +1,13 @@
+{
+  "source": "mineschematic",
+  "url": "https://mineschematic.com",
+  "downloaded_at_utc": "2026-11-23T02:36:57.122935+00:00",
+  "discovered_builds": 1022,
+  "processed_builds": 1022,
+  "downloaded_builds": 0,
+  "downloaded_files": 0,
+  "bytes": 0,
+  "statuses": {
+    "captcha_required": 1022
+  }
+}

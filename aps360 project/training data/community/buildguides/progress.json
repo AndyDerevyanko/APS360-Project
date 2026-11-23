@@ -1,0 +1,10 @@
+{
+  "source": "buildguides",
+  "discovered": 106,
+  "processed": 106,
+  "statuses": {
+    "downloaded": 61,
+    "failed": 1,
+    "purchase_required": 44
+  }
+}

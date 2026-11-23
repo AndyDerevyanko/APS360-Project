@@ -9,6 +9,7 @@ import csv
 from datetime import datetime, timezone
 import hashlib
 import json
+import re
 import zipfile
 
 from community_download import DATA, SITES
@@ -58,19 +59,34 @@ def main():
         index_path = output / "index.json"
         index = json.loads(index_path.read_text(encoding="utf-8")) if index_path.exists() else []
         indexed = set(index)
-        records = []
-        for path in sorted((output / "records").glob("*.json")):
-            record = json.loads(path.read_text(encoding="utf-8"))
-            if not indexed or record["url"] in indexed:
-                records.append(record)
+        portable = output / "meta.jsonl"
+        portable_time = portable.stat().st_mtime if portable.exists() else 0
+        by_url = {}
+        if portable.exists():
+            with portable.open(encoding="utf-8") as existing:
+                for line in existing:
+                    record = json.loads(line)
+                    if record["url"] in indexed:
+                        by_url[record["url"]] = record
+        for url in index:
+            identifier = re.sub(r"[^a-zA-Z0-9_.-]", "_", url.rsplit("/", 1)[-1])
+            cache = output / "records" / (identifier[:180] + ".json")
+            if cache.exists() and (url not in by_url or cache.stat().st_mtime > portable_time):
+                by_url[url] = json.loads(cache.read_text(encoding="utf-8"))
+        records = [by_url[url] for url in sorted(by_url)]
         statuses = dict(Counter(record["status"] for record in records))
         files = [file for record in records for file in record.get("files", []) if file["status"] == "downloaded"]
-        summary = {"source": source, "url": SITES[source], "discovered_builds": len(index), "processed_builds": len(records),
+        summary = {"source": source, "url": SITES[source], "discovered_builds": len(index) if index_path.exists() else None, "processed_builds": len(records),
                    "downloaded_builds": sum(any(f["status"] == "downloaded" for f in r.get("files", [])) for r in records),
                    "complete_builds": statuses.get("downloaded", 0), "downloaded_files": len(files),
                    "bytes": sum(file["bytes"] for file in files), "statuses": statuses, "collection_finished": len(records) == len(index)}
         if source in NOTES:
             summary["access_note"] = NOTES[source]
+        if source == "mcbuild":
+            summary["modern_schematic_builds"] = sum(any(file.get("format") in ("schem", "litematic") and file.get("status") == "downloaded"
+                                                         for file in record.get("files", [])) for record in records if "/schematics/" in record["url"])
+            summary["legacy_only_builds"] = sum(record["status"] == "downloaded" and not any(file.get("format") in ("schem", "litematic")
+                                                   for file in record.get("files", [])) for record in records if "/schematics/" in record["url"])
         with (output / "meta.jsonl").open("w", encoding="utf-8") as report:
             for record in records:
                 report.write(json.dumps({key: value for key, value in record.items() if key != "metadata"}, ensure_ascii=False) + "\n")
@@ -92,7 +108,10 @@ def main():
                     native = DATA / relative
                     if sha256(native) != file["sha256"]:
                         raise ValueError("checksum mismatch: " + relative)
-                    archive.write(native, relative)
+                    with native.open("rb") as probe:
+                        magic = probe.read(2)
+                    compression = zipfile.ZIP_STORED if magic in (b"PK", b"\x1f\x8b") else zipfile.ZIP_DEFLATED
+                    archive.write(native, relative, compress_type=compression)
                 archive.write(output / "meta.jsonl", source + "/meta.jsonl")
                 archive.write(index_path, source + "/index.json")
                 for filename in ("block_ids.json", "encoding.json"):

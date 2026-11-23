@@ -1,0 +1,9 @@
+{
+  "source": "buildpaste",
+  "discovered": 13216,
+  "processed": 13216,
+  "statuses": {
+    "auth_required": 12779,
+    "purchase_required": 437
+  }
+}

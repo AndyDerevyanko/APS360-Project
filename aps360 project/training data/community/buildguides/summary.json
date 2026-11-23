@@ -1,0 +1,15 @@
+{
+  "source": "buildguides",
+  "url": "https://buildguides.net",
+  "downloaded_at_utc": "2026-11-23T02:36:54.060213+00:00",
+  "discovered_builds": 106,
+  "processed_builds": 106,
+  "downloaded_builds": 61,
+  "downloaded_files": 61,
+  "bytes": 8157072,
+  "statuses": {
+    "downloaded": 61,
+    "failed": 1,
+    "purchase_required": 44
+  }
+}
