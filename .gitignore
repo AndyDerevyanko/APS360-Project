@@ -36,3 +36,7 @@ compile_err.txt
 compile_out.txt
 #structureAI per-world outputs
 *_ai/
+#APS360 raw downloads and data caches (too big for GitHub); the labels in clean/ are kept
+aps360 project/training data/*
+!aps360 project/training data/clean/
+!aps360 project/training data/.gitkeep

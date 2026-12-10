@@ -1,0 +1,150 @@
+newmtl tree_marker
+Kd 0.500 0.000 0.800
+
+newmtl foliage_marker
+Kd 1.000 0.000 0.000
+
+newmtl leaf
+Kd 0.130 0.550 0.130
+
+newmtl wood
+Kd 0.400 0.260 0.130
+
+newmtl stumpable
+Kd 0.400 0.400 0.400
+
+newmtl other
+Kd 0.720 0.720 0.720
+
+newmtl building_41
+Kd 0.095 0.950 0.336
+
+newmtl building_9
+Kd 0.095 0.399 0.950
+
+newmtl building_31
+Kd 0.095 0.950 0.230
+
+newmtl building_36
+Kd 0.095 0.364 0.950
+
+newmtl building_2
+Kd 0.095 0.950 0.262
+
+newmtl building_18
+Kd 0.095 0.491 0.950
+
+newmtl building_15
+Kd 0.095 0.950 0.315
+
+newmtl building_25
+Kd 0.095 0.700 0.950
+
+newmtl building_28
+Kd 0.095 0.808 0.950
+
+newmtl building_20
+Kd 0.095 0.201 0.950
+
+newmtl building_3
+Kd 0.095 0.859 0.950
+
+newmtl building_12
+Kd 0.095 0.950 0.336
+
+newmtl building_42
+Kd 0.095 0.950 0.621
+
+newmtl building_23
+Kd 0.095 0.950 0.301
+
+newmtl building_1
+Kd 0.095 0.096 0.950
+
+newmtl building_35
+Kd 0.095 0.950 0.451
+
+newmtl building_10
+Kd 0.095 0.950 0.523
+
+newmtl building_43
+Kd 0.095 0.950 0.599
+
+newmtl building_6
+Kd 0.095 0.950 0.542
+
+newmtl building_13
+Kd 0.095 0.950 0.421
+
+newmtl building_11
+Kd 0.095 0.950 0.319
+
+newmtl building_26
+Kd 0.095 0.172 0.950
+
+newmtl building_40
+Kd 0.095 0.169 0.950
+
+newmtl building_27
+Kd 0.095 0.689 0.950
+
+newmtl building_7
+Kd 0.095 0.950 0.490
+
+newmtl building_14
+Kd 0.095 0.950 0.458
+
+newmtl building_24
+Kd 0.095 0.736 0.950
+
+newmtl building_0
+Kd 0.095 0.950 0.581
+
+newmtl building_22
+Kd 0.095 0.505 0.950
+
+newmtl building_39
+Kd 0.095 0.950 0.856
+
+newmtl building_29
+Kd 0.095 0.950 0.646
+
+newmtl building_21
+Kd 0.095 0.950 0.330
+
+newmtl building_19
+Kd 0.095 0.950 0.389
+
+newmtl building_34
+Kd 0.095 0.393 0.950
+
+newmtl building_17
+Kd 0.095 0.950 0.541
+
+newmtl building_33
+Kd 0.095 0.950 0.397
+
+newmtl building_4
+Kd 0.095 0.582 0.950
+
+newmtl building_32
+Kd 0.095 0.427 0.950
+
+newmtl building_37
+Kd 0.095 0.950 0.345
+
+newmtl building_38
+Kd 0.095 0.950 0.654
+
+newmtl building_16
+Kd 0.095 0.194 0.950
+
+newmtl building_8
+Kd 0.095 0.950 0.612
+
+newmtl building_5
+Kd 0.095 0.398 0.950
+
+newmtl building_30
+Kd 0.095 0.155 0.950
+

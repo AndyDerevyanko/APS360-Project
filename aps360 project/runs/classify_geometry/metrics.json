@@ -1,0 +1,118 @@
+{
+  "train_n": 37930,
+  "val_n": 4214,
+  "test_n": 100,
+  "geometry_features": 27,
+  "geometry_only": {
+    "val": {
+      "accuracy": 0.5339345040341718,
+      "macro_f1": 0.3489077566415654
+    },
+    "test": {
+      "accuracy": 0.44,
+      "macro_f1": 0.33752769738081856
+    },
+    "val_per_class_f1": {
+      "residential": 0.61,
+      "tall_tower": 0.549,
+      "fortification_military": 0.18,
+      "religious_funerary": 0.311,
+      "civic_public": 0.177,
+      "commercial": 0.153,
+      "industrial_energy": 0.096,
+      "transport_infrastructure": 0.394,
+      "vehicle": 0.819,
+      "street_furniture": 0.218,
+      "recreation_sports": 0.314,
+      "agricultural": 0.102,
+      "landscape_decor": 0.474,
+      "monument_landmark": 0.236,
+      "discard": 0.602
+    }
+  },
+  "materials_plus_geometry": {
+    "val": {
+      "accuracy": 0.6381110583768391,
+      "macro_f1": 0.47643318289557257
+    },
+    "test": {
+      "accuracy": 0.53,
+      "macro_f1": 0.5001113701113701
+    },
+    "val_per_class_f1": {
+      "residential": 0.729,
+      "tall_tower": 0.464,
+      "fortification_military": 0.412,
+      "religious_funerary": 0.379,
+      "civic_public": 0.302,
+      "commercial": 0.311,
+      "industrial_energy": 0.377,
+      "transport_infrastructure": 0.502,
+      "vehicle": 0.895,
+      "street_furniture": 0.213,
+      "recreation_sports": 0.375,
+      "agricultural": 0.536,
+      "landscape_decor": 0.549,
+      "monument_landmark": 0.348,
+      "discard": 0.754
+    }
+  },
+  "materials_geometry_cnn": {
+    "val": {
+      "accuracy": 0.6400094921689606,
+      "macro_f1": 0.4778281203684085
+    },
+    "test": {
+      "accuracy": 0.56,
+      "macro_f1": 0.5251873146919588
+    },
+    "val_per_class_f1": {
+      "residential": 0.736,
+      "tall_tower": 0.505,
+      "fortification_military": 0.451,
+      "religious_funerary": 0.393,
+      "civic_public": 0.286,
+      "commercial": 0.292,
+      "industrial_energy": 0.351,
+      "transport_infrastructure": 0.519,
+      "vehicle": 0.889,
+      "street_furniture": 0.203,
+      "recreation_sports": 0.387,
+      "agricultural": 0.49,
+      "landscape_decor": 0.591,
+      "monument_landmark": 0.331,
+      "discard": 0.745
+    }
+  },
+  "seeds": {
+    "n": 5,
+    "single_mean_std": {
+      "va_accuracy": [
+        0.6352159468438539,
+        0.006232387839080955
+      ],
+      "va_macro_f1": [
+        0.4769606736906035,
+        0.002446052953532436
+      ],
+      "te_accuracy": [
+        0.5700000000000001,
+        0.017888543819998284
+      ],
+      "te_macro_f1": [
+        0.5368434851219883,
+        0.01260006052361765
+      ]
+    },
+    "ensemble": {
+      "va": {
+        "accuracy": 0.6623160892263882,
+        "macro_f1": 0.5054308551799174
+      },
+      "te": {
+        "accuracy": 0.61,
+        "macro_f1": 0.5634617429354272
+      }
+    }
+  }
+}

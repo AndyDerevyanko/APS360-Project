@@ -1,3 +1,4 @@
+# AI-written: this scraper/downloader script was generated with an AI coding assistant.
 """Collect public Minecraft build files with per-site inventories and resume support.
 
 Usage: py -3.13 community_download.py phantom schematicraft [--workers 4]

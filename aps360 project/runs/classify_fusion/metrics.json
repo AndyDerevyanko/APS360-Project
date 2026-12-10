@@ -1,0 +1,36 @@
+{
+  "train_n": 37930,
+  "val_n": 4214,
+  "test_n": 100,
+  "cnn": "C:\\projects\\Minecraft-Tools\\aps360 project\\runs\\repair_local\\best.pt",
+  "materials_only": {
+    "val": {
+      "accuracy": 0.6165163739914571,
+      "macro_f1": 0.45805921367416486
+    },
+    "test": {
+      "accuracy": 0.52,
+      "macro_f1": 0.473533907899233
+    }
+  },
+  "shape_only": {
+    "val": {
+      "accuracy": 0.44755576649264356,
+      "macro_f1": 0.22355308701991292
+    },
+    "test": {
+      "accuracy": 0.3,
+      "macro_f1": 0.16522991539569987
+    }
+  },
+  "shape_plus_materials": {
+    "val": {
+      "accuracy": 0.6231608922638823,
+      "macro_f1": 0.45757898682690396
+    },
+    "test": {
+      "accuracy": 0.53,
+      "macro_f1": 0.4968593200172148
+    }
+  }
+}

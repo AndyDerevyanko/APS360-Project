@@ -1,3 +1,4 @@
+# AI-written: this scraper/downloader script was generated with an AI coding assistant.
 """Retry unavailable public build files after the main collection pass.
 
 Usage: py -3.13 community_retry.py --after-main

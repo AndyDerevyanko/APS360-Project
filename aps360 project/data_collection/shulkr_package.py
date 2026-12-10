@@ -1,3 +1,4 @@
+# AI-written: this scraper/downloader script was generated with an AI coding assistant.
 """Package exported Shulkr schematics and their inventories into one ZIP.
 
 Usage: py -3.13 shulkr_package.py

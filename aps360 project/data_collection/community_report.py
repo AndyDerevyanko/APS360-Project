@@ -1,3 +1,4 @@
+# AI-written: this scraper/downloader script was generated with an AI coding assistant.
 """Build inventories and optional ZIPs from completed public build downloads.
 
 Usage: py -3.13 community_report.py [--package] [--sources phantom schematicraft]

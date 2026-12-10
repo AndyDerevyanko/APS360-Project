@@ -1,0 +1,27 @@
+{
+  "n": 100,
+  "n_hand_checked": 100,
+  "llm_agreement_with_check": 0.9,
+  "clip_accuracy_vs_checked": 0.21,
+  "clip_macro_f1_vs_checked": 0.20013516697727224,
+  "clip_accuracy_vs_llm": 0.18,
+  "clip_macro_f1_vs_llm": 0.18005869374290429,
+  "majority_class_accuracy": 0.13,
+  "predicted_counts": {
+    "agricultural": 13,
+    "landscape_decor": 9,
+    "recreation_sports": 2,
+    "monument_landmark": 12,
+    "street_furniture": 22,
+    "tall_tower": 3,
+    "discard": 14,
+    "transport_infrastructure": 7,
+    "religious_funerary": 3,
+    "industrial_energy": 4,
+    "residential": 2,
+    "vehicle": 6,
+    "fortification_military": 1,
+    "civic_public": 1,
+    "commercial": 1
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "model_restored": 0.5552271184720486,
+  "model_precision": 0.541226882338756,
+  "model_f1": 0.5481376183557938,
+  "kept_unchanged": 0.9970827063850319,
+  "terrain_recall": 0.992849846782431,
+  "terrain_precision": 0.928081841432225,
+  "baseline_restored": 0.4999968283972623,
+  "baseline_precision": 0.0695302404149374,
+  "baseline_f1": 0.12208339722174466,
+  "steps": 5515,
+  "minutes": 221.8,
+  "parameters": 2373985,
+  "vocab": 676,
+  "train_builds": 3399,
+  "val_builds": 599,
+  "best_val_loss": 0.4209253191947937,
+  "device": "cpu"
+}

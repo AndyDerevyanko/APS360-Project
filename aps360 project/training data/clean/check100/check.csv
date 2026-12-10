@@ -1,0 +1,101 @@
+n,id,title,llm_group,llm_specific,checked_group,note
+0,grabcraft:2871,Detailed Medieval House 2,residential,house,residential,agree
+1,grabcraft:681,Sandstone House 2,residential,house,residential,agree
+2,pmc:schematics_11000:81,medieval-cottage---speed-build,residential,medieval cottage,residential,agree
+3,grabcraft:5500,Minimalist Modern House 2,residential,suburban house,residential,agree
+4,pmc:schematics_11000:587,futuristic-house-2423361,residential,futuristic house,residential,agree
+5,pmc:schematics_3000:849,victoriangothic-style-home,residential,gothic mansion,residential,agree
+6,grabcraft:5649,Old Rural Watchtower,tall_tower,watchtower,tall_tower,agree
+7,pmc:schematics_5000:643,lava-tower-616501,tall_tower,lava watchtower,tall_tower,agree
+8,shulkr:8qClvW53LSjQ__0f3xwyITO8AT,Whimsical Tower: Crystal-Capped Fantasy Watchtower,tall_tower,fantasy watchtower,tall_tower,agree
+9,grabcraft:2440,Medieval Community Alchemist Tower,tall_tower,alchemist tower,tall_tower,agree
+10,hack337:JJLLkefd3r-Medieval%20Lighthouse,JJLLkefd3r-Medieval%20Lighthouse,tall_tower,lighthouse,tall_tower,agree
+11,grabcraft:5553,Floating Wizard Tower,tall_tower,floating wizard tower,tall_tower,agree
+12,pmc:schematics_25000:298,monster-bombard,fortification_military,siege bombard cannon,fortification_military,agree
+13,grabcraft:3057,Wild West Gallows,fortification_military,gallows,civic_public,gallows = justice; not military
+14,vanilla:ancient_city/walls/intact_horizontal_wall_passage_1,ancient_city/walls/intact_horizontal_wall_passage_1,fortification_military,ancient wall gateway,fortification_military,agree
+15,grabcraft:5777,Clash of Clans Dark Barracks 3,fortification_military,military barracks,fortification_military,agree
+16,grabcraft:4866,Small Guard Tower,fortification_military,guard tower,fortification_military,agree
+17,pmc:schematics_30000:293,fire-cannon-turret-artillery-full-auto-immense-firepower-designed-to-be-freestanding,fortification_military,artillery turret,fortification_military,agree
+18,grabcraft:3058,Wild West Church,religious_funerary,western church,religious_funerary,agree
+19,pmc:schematics_34000:273,church-saint-faith,religious_funerary,historic church,religious_funerary,agree
+20,grabcraft:2882,Medieval Place of Worship,religious_funerary,chapel,religious_funerary,agree
+21,pmc:schematics_6000:974,korean-pagoda-bamboo-and-small-bridges,religious_funerary,pagoda,religious_funerary,agree
+22,pmc:schematics_30000:541,bundle-gothic-house-church,religious_funerary,gothic cathedral,religious_funerary,agree
+23,pmc:schematics_16000:49,replica-of-jesus-church-from-darkmatter2525---if-god-played-minecraft,religious_funerary,church,religious_funerary,agree
+24,grabcraft:1749,Seashore Town Hall,civic_public,town hall,civic_public,agree
+25,vanilla:bastion/treasure/extensions/fire_room,bastion/treasure/extensions/fire_room,civic_public,nether fire room,fortification_military,bastion room is a fortress piece
+26,grabcraft:3489,Colourfull Medieval Town Hall,civic_public,town hall,civic_public,agree
+27,pmc:schematics_3000:887,tatooine-library,civic_public,library,civic_public,agree
+28,pmc:schematics_27000:831,-soviet-public-library,civic_public,public library,civic_public,agree
+29,grabcraft:5015,Dystopian Village Library,civic_public,library,civic_public,agree
+30,grabcraft:1466,Gothic Tavern,commercial,gothic tavern,commercial,agree
+31,grabcraft:1024,Medieval Restaurant,commercial,restaurant,commercial,agree
+32,grabcraft:4507,Medieval Kingdom Bakery A,commercial,bakery,commercial,agree
+33,pmc:schematics_36000:173,medieval-tavern-4806060,commercial,tavern,commercial,agree
+34,pmc:schematics_34000:246,cider-garden-cafe,commercial,cafe,commercial,agree
+35,grabcraft:5094,Market Stall Tent 4,commercial,market stall tent,commercial,agree
+36,shulkr:ltBPPT37hvBz__Xf3cJISVLC45,Fornalha Automática Autossustentável.,industrial_energy,automatic furnace,discard,redstone machine
+37,grabcraft:3694,Medieval Colonial Lumber Mill,industrial_energy,lumber mill,industrial_energy,agree
+38,grabcraft:2251,Water Reservoir,industrial_energy,water reservoir,industrial_energy,agree
+39,pmc:schematics_3000:75,red-crane,industrial_energy,harbor crane,industrial_energy,agree
+40,pmc:schematics_22000:896,campc-red-alert-adv-power-plant,industrial_energy,power plant,industrial_energy,agree
+41,grabcraft:5675,Village Water Wheel,industrial_energy,water mill,agricultural,watermill listed under agricultural
+42,hack337:inanH2g7dY-bridge,inanH2g7dY-bridge,transport_infrastructure,bridge,transport_infrastructure,agree
+43,hack337:IZAjhp9Ihz-East%20Tunnel,IZAjhp9Ihz-East%20Tunnel,transport_infrastructure,tunnel,transport_infrastructure,agree
+44,vanilla:ancient_city/walls/ruined_horizontal_wall_stairs_2,ancient_city/walls/ruined_horizontal_wall_stairs_2,transport_infrastructure,ruined staircase,fortification_military,"ancient city wall piece, same as #14"
+45,pmc:schematics_6000:922,toll-booth-879195,transport_infrastructure,toll booth,transport_infrastructure,agree
+46,grabcraft:3928,Road Double X Street Segment,transport_infrastructure,street segment,transport_infrastructure,agree
+47,pmc:schematics_11000:764,archway-v1,transport_infrastructure,stone archway,transport_infrastructure,agree
+48,pmc:schematics_29000:763,zeppelin-4037471,vehicle,zeppelin,vehicle,agree
+49,grabcraft:4095,UPS Van,vehicle,delivery van,vehicle,agree
+50,grabcraft:3069,Wild West Carriage 3,vehicle,horse carriage,vehicle,agree
+51,pmc:schematics_25000:137,l-aoife---aoife-class-opv,vehicle,patrol boat,vehicle,agree
+52,pmc:schematics_22000:692,obi-wan-jedi-starfighter,vehicle,sci-fi starfighter,vehicle,agree
+53,pmc:schematics_18000:239,redstone-controllable-movable-mech-suit,vehicle,mech suit,discard,redstone mech / character
+54,grabcraft:4772,Asian Stone Pagoda Lantern 1,street_furniture,pagoda lantern,street_furniture,agree
+55,pmc:schematics_21000:371,4-wide-hidden-subway-ticket-machine,street_furniture,ticket machine,street_furniture,agree
+56,grabcraft:595,Vending Machine,street_furniture,vending machine,street_furniture,agree
+57,pmc:schematics_34000:449,halloween-pumpkin-basket,street_furniture,pumpkin basket,discard,single item
+58,hack337:e1a92601f307_light,light,street_furniture,street light,street_furniture,agree
+59,pmc:schematics_28000:371,compakt-automatic-fireplace,street_furniture,fireplace,discard,redstone furniture
+60,pmc:schematics_32000:239,1v1-spleef-arena-download,recreation_sports,spleef arena,recreation_sports,agree
+61,pmc:schematics_25000:442,small-arena-schematic,recreation_sports,combat arena,recreation_sports,agree
+62,pmc:schematics_1000:558,the-clay-soldier-fighting-arena,recreation_sports,battle arena,recreation_sports,agree
+63,grabcraft:4835,Small City Park 1,recreation_sports,city park,recreation_sports,agree
+64,pmc:schematics_2000:980,18-mob-archery-v1,recreation_sports,archery range,recreation_sports,agree
+65,pmc:schematics_5000:729,a-maze-,recreation_sports,hedge maze,recreation_sports,agree
+66,pmc:schematics_27000:138,moulin-elfique-elven-mill-schematic-download,agricultural,wind-powered watermill,agricultural,agree
+67,pmc:schematics_23000:134,the-ultimate-pumpkin-amp-watermelon-farm,agricultural,crop farm,agricultural,agree
+68,grabcraft:2834,Wooden Horse Stable 2,agricultural,horse stable,agricultural,agree
+69,pmc:schematics_20000:796,medieval-windmill-download-3337128,agricultural,windmill,agricultural,agree
+70,grabcraft:3490,Fantasy Small Windmill,agricultural,windmill,agricultural,agree
+71,grabcraft:2832,Wooden Farmhouse 1,agricultural,farmhouse,residential,farmhouse is a dwelling
+72,grabcraft:4180,Green Fantasy Thorn 5,landscape_decor,fantasy thorn plant,landscape_decor,agree
+73,pmc:schematics_14000:412,sakura-tree-download,landscape_decor,cherry tree,landscape_decor,agree
+74,pmc:schematics_5000:866,fountain-597190,landscape_decor,park fountain,landscape_decor,agree
+75,grabcraft:4160,Fantasy Oak Thorn 8,landscape_decor,custom built tree,landscape_decor,agree
+76,shulkr:YK2AW0lkQFbW__dNqDOAfo0pA2,Oak tree 09,landscape_decor,oak tree,landscape_decor,agree
+77,vanilla:village/desert/town_centers/desert_meeting_point_3,village/desert/town_centers/desert_meeting_point_3,landscape_decor,village plaza,landscape_decor,agree
+78,grabcraft:1581,Anubis Statue,monument_landmark,deity statue,monument_landmark,agree
+79,pmc:schematics_17000:638,statue-of-tores,monument_landmark,statue,discard,"character statue, same as #84"
+80,pmc:schematics_3000:865,lava-pyramid-209622,monument_landmark,lava pyramid,monument_landmark,agree
+81,grabcraft:5979,Guardian Angel Statue,monument_landmark,guardian angel statue,monument_landmark,agree
+82,pmc:schematics_19000:539,night-elven-arch,monument_landmark,stone arch,monument_landmark,agree
+83,pmc:schematics_0:797,black-pyramid-piramide-negra,monument_landmark,pyramid,monument_landmark,agree
+84,pmc:schematics_17000:771,statue-of-ames,discard,character statue,discard,agree
+85,shulkr:yjwDxER4piVC__h1WTO5drfO7L,Mob Farm,discard,mob farm,discard,agree
+86,pmc:schematics_11000:177,transformers-autobot-logo,discard,logo,discard,agree
+87,hack337:856b33578f29_Half%20automatic%20Slime%20Farm,Half%20automatic%20Slime%20Farm,discard,mob farm,discard,agree
+88,shulkr:93FN1nDbAI71__vG5Zuum1h9UC,Ending_Credits' 450/h-930/h Shulker Farms (S3R/S4R),discard,shulker farm,discard,agree
+89,pmc:schematics_23000:78,cloudrunner-boots-walk-in-the-sky-using-iron-boots-command-block-creation,discard,command block creation,discard,agree
+90,grabcraft:4201,Viking Longhouse,residential,longhouse,residential,agree
+91,pmc:schematics_3000:217,aqualab-style-hovel,residential,aquatic cabin,residential,agree
+92,pmc:schematics_31000:586,ww2-french-house,residential,french cottage,residential,agree
+93,grabcraft:6597,Oriental Steampunk Mansion 2,residential,steampunk mansion,residential,agree
+94,grabcraft:4556,Medieval Kingdom Tanner B,commercial,tanner workshop,commercial,agree
+95,pmc:schematics_27000:566,modern-house-10-casa-moderna-10,residential,modern house,residential,agree
+96,pmc:schematics_25000:971,fancy-house-series-3,residential,suburban house,residential,agree
+97,pmc:schematics_24000:194,a-sailing-ship,vehicle,sailing ship,vehicle,agree
+98,pmc:schematics_22000:113,unsc-longsword-18x-interior,vehicle,starfighter,vehicle,agree
+99,pmc:schematics_31000:512,medium-airship,vehicle,airship,vehicle,agree

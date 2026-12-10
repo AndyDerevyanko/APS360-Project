@@ -1,0 +1,101 @@
+id,title,checked_group,clip_group
+grabcraft:2871,Detailed Medieval House 2,residential,agricultural
+grabcraft:681,Sandstone House 2,residential,agricultural
+pmc:schematics_11000:81,medieval-cottage---speed-build,residential,landscape_decor
+grabcraft:5500,Minimalist Modern House 2,residential,recreation_sports
+pmc:schematics_11000:587,futuristic-house-2423361,residential,monument_landmark
+pmc:schematics_3000:849,victoriangothic-style-home,residential,agricultural
+grabcraft:5649,Old Rural Watchtower,tall_tower,street_furniture
+pmc:schematics_5000:643,lava-tower-616501,tall_tower,street_furniture
+shulkr:8qClvW53LSjQ__0f3xwyITO8AT,Whimsical Tower: Crystal-Capped Fantasy Watchtower,tall_tower,monument_landmark
+grabcraft:2440,Medieval Community Alchemist Tower,tall_tower,tall_tower
+hack337:JJLLkefd3r-Medieval%20Lighthouse,JJLLkefd3r-Medieval%20Lighthouse,tall_tower,tall_tower
+grabcraft:5553,Floating Wizard Tower,tall_tower,street_furniture
+pmc:schematics_25000:298,monster-bombard,fortification_military,discard
+grabcraft:3057,Wild West Gallows,civic_public,discard
+vanilla:ancient_city/walls/intact_horizontal_wall_passage_1,ancient_city/walls/intact_horizontal_wall_passage_1,fortification_military,transport_infrastructure
+grabcraft:5777,Clash of Clans Dark Barracks 3,fortification_military,discard
+grabcraft:4866,Small Guard Tower,fortification_military,landscape_decor
+pmc:schematics_30000:293,fire-cannon-turret-artillery-full-auto-immense-firepower-designed-to-be-freestanding,fortification_military,street_furniture
+grabcraft:3058,Wild West Church,religious_funerary,street_furniture
+pmc:schematics_34000:273,church-saint-faith,religious_funerary,religious_funerary
+grabcraft:2882,Medieval Place of Worship,religious_funerary,agricultural
+pmc:schematics_6000:974,korean-pagoda-bamboo-and-small-bridges,religious_funerary,monument_landmark
+pmc:schematics_30000:541,bundle-gothic-house-church,religious_funerary,monument_landmark
+pmc:schematics_16000:49,replica-of-jesus-church-from-darkmatter2525---if-god-played-minecraft,religious_funerary,religious_funerary
+grabcraft:1749,Seashore Town Hall,civic_public,religious_funerary
+vanilla:bastion/treasure/extensions/fire_room,bastion/treasure/extensions/fire_room,fortification_military,discard
+grabcraft:3489,Colourfull Medieval Town Hall,civic_public,discard
+pmc:schematics_3000:887,tatooine-library,civic_public,industrial_energy
+pmc:schematics_27000:831,-soviet-public-library,civic_public,transport_infrastructure
+grabcraft:5015,Dystopian Village Library,civic_public,street_furniture
+grabcraft:1466,Gothic Tavern,commercial,monument_landmark
+grabcraft:1024,Medieval Restaurant,commercial,agricultural
+grabcraft:4507,Medieval Kingdom Bakery A,commercial,residential
+pmc:schematics_36000:173,medieval-tavern-4806060,commercial,agricultural
+pmc:schematics_34000:246,cider-garden-cafe,commercial,landscape_decor
+grabcraft:5094,Market Stall Tent 4,commercial,discard
+shulkr:ltBPPT37hvBz__Xf3cJISVLC45,Fornalha Automática Autossustentável.,discard,transport_infrastructure
+grabcraft:3694,Medieval Colonial Lumber Mill,industrial_energy,agricultural
+grabcraft:2251,Water Reservoir,industrial_energy,landscape_decor
+pmc:schematics_3000:75,red-crane,industrial_energy,street_furniture
+pmc:schematics_22000:896,campc-red-alert-adv-power-plant,industrial_energy,industrial_energy
+grabcraft:5675,Village Water Wheel,agricultural,street_furniture
+hack337:inanH2g7dY-bridge,inanH2g7dY-bridge,transport_infrastructure,street_furniture
+hack337:IZAjhp9Ihz-East%20Tunnel,IZAjhp9Ihz-East%20Tunnel,transport_infrastructure,vehicle
+vanilla:ancient_city/walls/ruined_horizontal_wall_stairs_2,ancient_city/walls/ruined_horizontal_wall_stairs_2,fortification_military,street_furniture
+pmc:schematics_6000:922,toll-booth-879195,transport_infrastructure,street_furniture
+grabcraft:3928,Road Double X Street Segment,transport_infrastructure,transport_infrastructure
+pmc:schematics_11000:764,archway-v1,transport_infrastructure,industrial_energy
+pmc:schematics_29000:763,zeppelin-4037471,vehicle,vehicle
+grabcraft:4095,UPS Van,vehicle,street_furniture
+grabcraft:3069,Wild West Carriage 3,vehicle,discard
+pmc:schematics_25000:137,l-aoife---aoife-class-opv,vehicle,vehicle
+pmc:schematics_22000:692,obi-wan-jedi-starfighter,vehicle,vehicle
+pmc:schematics_18000:239,redstone-controllable-movable-mech-suit,discard,discard
+grabcraft:4772,Asian Stone Pagoda Lantern 1,street_furniture,tall_tower
+pmc:schematics_21000:371,4-wide-hidden-subway-ticket-machine,street_furniture,transport_infrastructure
+grabcraft:595,Vending Machine,street_furniture,street_furniture
+pmc:schematics_34000:449,halloween-pumpkin-basket,discard,discard
+hack337:e1a92601f307_light,light,street_furniture,monument_landmark
+pmc:schematics_28000:371,compakt-automatic-fireplace,discard,discard
+pmc:schematics_32000:239,1v1-spleef-arena-download,recreation_sports,monument_landmark
+pmc:schematics_25000:442,small-arena-schematic,recreation_sports,fortification_military
+pmc:schematics_1000:558,the-clay-soldier-fighting-arena,recreation_sports,agricultural
+grabcraft:4835,Small City Park 1,recreation_sports,landscape_decor
+pmc:schematics_2000:980,18-mob-archery-v1,recreation_sports,street_furniture
+pmc:schematics_5000:729,a-maze-,recreation_sports,landscape_decor
+pmc:schematics_27000:138,moulin-elfique-elven-mill-schematic-download,agricultural,monument_landmark
+pmc:schematics_23000:134,the-ultimate-pumpkin-amp-watermelon-farm,agricultural,street_furniture
+grabcraft:2834,Wooden Horse Stable 2,agricultural,agricultural
+pmc:schematics_20000:796,medieval-windmill-download-3337128,agricultural,discard
+grabcraft:3490,Fantasy Small Windmill,agricultural,monument_landmark
+grabcraft:2832,Wooden Farmhouse 1,residential,agricultural
+grabcraft:4180,Green Fantasy Thorn 5,landscape_decor,street_furniture
+pmc:schematics_14000:412,sakura-tree-download,landscape_decor,landscape_decor
+pmc:schematics_5000:866,fountain-597190,landscape_decor,monument_landmark
+grabcraft:4160,Fantasy Oak Thorn 8,landscape_decor,transport_infrastructure
+shulkr:YK2AW0lkQFbW__dNqDOAfo0pA2,Oak tree 09,landscape_decor,landscape_decor
+vanilla:village/desert/town_centers/desert_meeting_point_3,village/desert/town_centers/desert_meeting_point_3,landscape_decor,discard
+grabcraft:1581,Anubis Statue,monument_landmark,street_furniture
+pmc:schematics_17000:638,statue-of-tores,discard,discard
+pmc:schematics_3000:865,lava-pyramid-209622,monument_landmark,recreation_sports
+grabcraft:5979,Guardian Angel Statue,monument_landmark,street_furniture
+pmc:schematics_19000:539,night-elven-arch,monument_landmark,street_furniture
+pmc:schematics_0:797,black-pyramid-piramide-negra,monument_landmark,agricultural
+pmc:schematics_17000:771,statue-of-ames,discard,discard
+shulkr:yjwDxER4piVC__h1WTO5drfO7L,Mob Farm,discard,street_furniture
+pmc:schematics_11000:177,transformers-autobot-logo,discard,monument_landmark
+hack337:856b33578f29_Half%20automatic%20Slime%20Farm,Half%20automatic%20Slime%20Farm,discard,street_furniture
+shulkr:93FN1nDbAI71__vG5Zuum1h9UC,Ending_Credits' 450/h-930/h Shulker Farms (S3R/S4R),discard,landscape_decor
+pmc:schematics_23000:78,cloudrunner-boots-walk-in-the-sky-using-iron-boots-command-block-creation,discard,industrial_energy
+grabcraft:4201,Viking Longhouse,residential,agricultural
+pmc:schematics_3000:217,aqualab-style-hovel,residential,street_furniture
+pmc:schematics_31000:586,ww2-french-house,residential,residential
+grabcraft:6597,Oriental Steampunk Mansion 2,residential,monument_landmark
+grabcraft:4556,Medieval Kingdom Tanner B,commercial,agricultural
+pmc:schematics_27000:566,modern-house-10-casa-moderna-10,residential,civic_public
+pmc:schematics_25000:971,fancy-house-series-3,residential,commercial
+pmc:schematics_24000:194,a-sailing-ship,vehicle,vehicle
+pmc:schematics_22000:113,unsc-longsword-18x-interior,vehicle,transport_infrastructure
+pmc:schematics_31000:512,medium-airship,vehicle,vehicle

@@ -1,3 +1,4 @@
+# AI-written: this scraper/downloader script was generated with an AI coding assistant.
 """Archive all public Shulkr schematics and their file variants (resumable).
 
 Usage: py -3.13 shulkr_download.py [--workers 2] [--delay 0.15]

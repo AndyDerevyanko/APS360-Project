@@ -1,3 +1,4 @@
+# AI-written: this scraper/downloader script was generated with an AI coding assistant.
 """Export archived Shulkr builds with the site's public format converter.
 
 Usage: py -3.13 shulkr_export.py [--follow]

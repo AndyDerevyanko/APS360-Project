@@ -1,0 +1,20 @@
+{
+  "model_restored": 0.5464597930540792,
+  "model_precision": 0.5374018687601331,
+  "model_f1": 0.5418929819844044,
+  "kept_unchanged": 0.9962391371323794,
+  "terrain_recall": 0.9889989329566119,
+  "terrain_precision": 0.9297137690373258,
+  "baseline_restored": 0.48632833684027854,
+  "baseline_precision": 0.06658370649324229,
+  "baseline_f1": 0.1171309022111026,
+  "builds": 300,
+  "eligible": 7475,
+  "sources": {
+    "mcbuild": 219,
+    "phantom": 72,
+    "buildguides": 3,
+    "schematicraft": 6
+  },
+  "minutes": 2.0
+}

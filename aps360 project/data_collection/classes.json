@@ -1,0 +1,20 @@
+{
+  "groups": {
+    "residential": "any dwelling: house, cottage, mansion, apartment block, townhouse row, tree house, hut, houseboat",
+    "tall_tower": "structure whose height dominates: skyscraper, clock tower, lighthouse, watchtower, water tower, radio/TV tower, spire",
+    "fortification_military": "castle, fort, keep, city wall, gatehouse, military base, barracks, bunker",
+    "religious_funerary": "church, cathedral, temple, pagoda, mosque, shrine, graveyard, crypt, mausoleum",
+    "civic_public": "town hall, courthouse, school, university, library, museum, hospital, police/fire station, prison, post office, bank",
+    "commercial": "shop, market stall, bakery, restaurant, cafe, bar, hotel, inn, mall, supermarket, office building, gas station, car wash",
+    "industrial_energy": "factory, warehouse, sawmill, wood processing plant, mine, quarry, refinery, power plant, nuclear cooling tower, wind turbine, solar farm, dam, harbor crane",
+    "transport_infrastructure": "road segment, intersection, roundabout, highway, overpass, path, sidewalk, stairs, train track, tram line, train/subway station, airport, runway, bridge, tunnel, parking lot, dock, pier",
+    "vehicle": "car, bus, truck, tram, train, plane, helicopter, boat, ship (placeable city props)",
+    "street_furniture": "lamp post, street light, traffic light, bench, bus stop, sign, mailbox, phone booth, fire hydrant, antenna, fence segment",
+    "recreation_sports": "park, playground, sports court (basketball/tennis), football field, stadium, arena, swimming pool, amusement ride, ferris wheel, zoo enclosure",
+    "agricultural": "barn, stable, silo, farmhouse outbuilding, crop field, animal pen, greenhouse, windmill, watermill (only farms a real town would have; automatic game-mechanic farms are discard)",
+    "landscape_decor": "custom built tree, giant plant, garden, hedge, fountain, plaza, pond, well, planter",
+    "monument_landmark": "statue in a city setting, monument, triumphal arch, obelisk, memorial, landmark replica, ruin",
+    "discard": "not part of a city: pixel art, logo, character/creature statue as standalone art, single item, furniture only, redstone machine, unrecognizable, and any game-mechanic farm that exploits game rules rather than looking like a real building: mob/blaze/iron/gold/XP/raid farm, cactus/sugar cane/bamboo/kelp farm stacked in many storeys, hopper/observer/piston contraptions, spawner rooms"
+  },
+  "styles": ["medieval", "modern", "futuristic", "fantasy", "rustic", "asian", "classical", "industrial", "steampunk", "other"]
+}

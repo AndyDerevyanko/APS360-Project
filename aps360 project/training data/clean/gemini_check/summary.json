@@ -1,0 +1,84 @@
+{
+  "checked": 149,
+  "correct": 131,
+  "accuracy": 0.8792,
+  "accuracy_95ci": [
+    0.8171,
+    0.9222
+  ],
+  "skipped": 1,
+  "per_group": {
+    "industrial_energy": {
+      "correct": 5,
+      "checked": 10
+    },
+    "recreation_sports": {
+      "correct": 7,
+      "checked": 10
+    },
+    "agricultural": {
+      "correct": 8,
+      "checked": 10
+    },
+    "landscape_decor": {
+      "correct": 8,
+      "checked": 10
+    },
+    "street_furniture": {
+      "correct": 8,
+      "checked": 10
+    },
+    "commercial": {
+      "correct": 9,
+      "checked": 10
+    },
+    "discard": {
+      "correct": 9,
+      "checked": 10
+    },
+    "fortification_military": {
+      "correct": 9,
+      "checked": 10
+    },
+    "vehicle": {
+      "correct": 9,
+      "checked": 10
+    },
+    "civic_public": {
+      "correct": 10,
+      "checked": 10
+    },
+    "monument_landmark": {
+      "correct": 10,
+      "checked": 10
+    },
+    "religious_funerary": {
+      "correct": 10,
+      "checked": 10
+    },
+    "residential": {
+      "correct": 10,
+      "checked": 10
+    },
+    "tall_tower": {
+      "correct": 10,
+      "checked": 10
+    },
+    "transport_infrastructure": {
+      "correct": 9,
+      "checked": 9
+    }
+  },
+  "wrong_label_to_right_group": {
+    "industrial_energy -> discard": 5,
+    "agricultural -> discard": 2,
+    "recreation_sports -> discard": 2,
+    "street_furniture -> discard": 2,
+    "landscape_decor -> monument_landmark": 1,
+    "fortification_military -> discard": 1,
+    "vehicle -> discard": 1,
+    "discard -> landscape_decor": 1,
+    "commercial -> discard": 1,
+    "recreation_sports -> monument_landmark": 1
+  }
+}

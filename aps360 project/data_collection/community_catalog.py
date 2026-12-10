@@ -1,3 +1,4 @@
+# AI-written: this scraper/downloader script was generated with an AI coding assistant.
 """Supplement MCBuild's sitemap using its public More button, then collect additions.
 
 Usage: py -3.13 community_catalog.py

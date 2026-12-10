@@ -1,0 +1,19 @@
+{
+  "test_n": 100,
+  "test_accuracy": 0.36,
+  "test_macro_f1": 0.19871132376395534,
+  "val_n": 1489,
+  "val_accuracy": 0.49697783747481533,
+  "val_macro_f1": 0.19341797508360217,
+  "train_n": 13410,
+  "steps": 2390,
+  "minutes": 102.6,
+  "repair_after_joint_training": {
+    "model_restored": 0.5583099163331198,
+    "model_precision": 0.5252895994843607,
+    "model_f1": 0.5412966470689529,
+    "kept_unchanged": 0.9968541480169387,
+    "terrain_recall": 0.9885269225156865,
+    "terrain_precision": 0.9165088277075019
+  }
+}
